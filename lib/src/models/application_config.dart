@@ -1,3 +1,4 @@
+import '../constants/dsl_version.dart';
 import 'package:meta/meta.dart';
 
 /// Application definition for MCP UI DSL v1.0
@@ -16,7 +17,9 @@ class ApplicationConfig {
   /// Application title
   final String title;
   
-  /// Application version
+  /// DSL version the definition targets (spec §1.7). Not the application's
+  /// release number, which is `version` in `ui://app/info` and in the
+  /// bundle manifest.
   final String version;
   
   /// Initial route to display
@@ -57,8 +60,10 @@ class ApplicationConfig {
   factory ApplicationConfig.fromJson(Map<String, dynamic> json) {
     return ApplicationConfig(
       type: json['type'] as String? ?? 'application',
-      title: json['title'] as String,
-      version: json['version'] as String,
+      // Optional in the DSL (spec §1.2.1).
+      title: json['title'] as String? ?? '',
+      // Optional in the DSL; omitted means 1.0 (spec §1.7.1).
+      version: json['version'] as String? ?? MCPUIDSLVersion.minimum,
       routes: Map<String, dynamic>.from(json['routes'] as Map),
       initialRoute: json['initialRoute'] as String? ?? '/',
       theme: json['theme'] as Map<String, dynamic>?,

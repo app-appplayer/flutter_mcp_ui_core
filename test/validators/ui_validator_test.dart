@@ -64,8 +64,9 @@ void main() {
 
         final result = UIValidator.validateApplicationConfig(appConfig);
         expect(result.isValid, isFalse);
-        expect(result.errors.any((e) => e.path?.contains('title') ?? false), isTrue);
-        expect(result.errors.any((e) => e.path?.contains('version') ?? false), isTrue);
+        // `title` and `version` are optional (spec §1.2.1).
+        expect(result.errors.any((e) => e.path?.contains('title') ?? false), isFalse);
+        expect(result.errors.any((e) => e.path?.contains('version') ?? false), isFalse);
         expect(result.errors.any((e) => e.path?.contains('routes') ?? false), isTrue);
         expect(result.errors.any((e) => e.path?.contains('initialRoute') ?? false), isTrue);
       });

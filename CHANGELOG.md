@@ -1,3 +1,31 @@
+## [0.7.0] - 2026-11-30
+
+### Breaking (behaviour)
+- `MCPUIDSLVersion` follows spec §1.7.1: `supported` is `1.0`–`1.4` and
+  `minimum` is `1.0`. `resolve` keeps every supported version, resolves a
+  later minor of the same major to `current`, and resolves anything else —
+  absent, not a string, another major, an application release number such as
+  `0.3.0` — to `1.0`. It used to resolve those to `1.4` and to relabel
+  `1.0`–`1.2` as `1.4`.
+
+### Fixed
+- `ApplicationDefinition.fromJson` / `ApplicationConfig.fromJson` accept a
+  definition without `version` (optional in the DSL) and record `1.0`; they
+  threw a cast error.
+- `ApplicationDefinition.version` is documented as the DSL version the
+  definition targets, not the application's release number.
+- `UIValidator.validateJson` / `validateApplicationConfig` and
+  `DefinitionValidator.validateApplication` no longer require `title` or
+  `version` (both optional, spec §1.2.1). A `version` that is not a DSL version
+  is reported as an `UNKNOWN_DSL_VERSION` warning; a non-string one is a type
+  mismatch. `ApplicationDefinition` / `ApplicationConfig.fromJson` accept a
+  definition without `title`.
+- `PageDefinition.isV1_1` counts any declared DSL version above 1.0 (it matched
+  only `"1.1"`); `version` is documented as the page's DSL version.
+
+### Changed
+- `mcp_bundle` floor raised to `^0.4.14`.
+
 ## [0.6.13] - 2026-11-02
 
 ### Fixed

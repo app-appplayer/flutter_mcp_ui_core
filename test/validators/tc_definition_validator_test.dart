@@ -35,7 +35,8 @@ void main() {
       expect(result.isValid, isFalse);
     });
 
-    test('Error: missing title -> error', () {
+    // Spec §1.2.1: `title` is optional.
+    test('Normal: missing title -> valid', () {
       final json = {
         'type': 'application',
         'version': '1.0',
@@ -43,8 +44,7 @@ void main() {
       };
 
       final result = validator.validateApplication(json);
-      expect(result.isValid, isFalse);
-      expect(result.errors.any((e) => e.path == 'title'), isTrue);
+      expect(result.isValid, isTrue);
     });
 
     test('Error: initialRoute not in routes -> error', () {

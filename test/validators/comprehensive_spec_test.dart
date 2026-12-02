@@ -209,28 +209,45 @@ void main() {
         expect(result.isValid, isTrue);
       });
       
-      test('Application without required title fails', () {
+      // Spec §1.2.1: `title` is optional.
+      test('Application without title is valid', () {
         final app = {
           "type": "application",
-          "version": "1.0.0",
+          "version": "1.4",
           "routes": {"/": "ui://pages/home"}
         };
-        
+
         final result = UIValidator.validateJson(app);
-        expect(result.isValid, isFalse);
-        expect(result.errors.any((e) => e.path == 'title'), isTrue);
+        expect(result.isValid, isTrue);
       });
       
-      test('Application without required version fails', () {
+      // Spec §1.2.1 · §1.7.1: `version` is optional (omitted = 1.0), and a
+      // value that is not a DSL version is reported, never rejected.
+      test('Application without version is valid', () {
         final app = {
           "type": "application",
           "title": "My App",
           "routes": {"/": "ui://pages/home"}
         };
-        
+
         final result = UIValidator.validateJson(app);
-        expect(result.isValid, isFalse);
-        expect(result.errors.any((e) => e.path == 'version'), isTrue);
+        expect(result.isValid, isTrue);
+      });
+
+      test('Application with a release number as version warns', () {
+        final app = {
+          "type": "application",
+          "version": "0.3.0",
+          "routes": {"/": "ui://pages/home"}
+        };
+
+        final result = UIValidator.validateJson(app);
+        expect(result.isValid, isTrue);
+        expect(
+            result.errors.any((e) =>
+                e.path == 'version' &&
+                e.severity == ValidationSeverity.warning),
+            isTrue);
       });
       
       test('Application without required routes fails', () {

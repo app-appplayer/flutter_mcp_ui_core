@@ -1,3 +1,4 @@
+import '../constants/dsl_version.dart';
 import 'package:mcp_bundle/mcp_bundle.dart' show PublisherInfo, SplashConfig;
 import 'package:meta/meta.dart';
 
@@ -24,7 +25,9 @@ class ApplicationDefinition {
   /// Application title
   final String title;
 
-  /// Application version
+  /// DSL version the definition targets (spec §1.7). Not the application's
+  /// release number, which is `version` in `ui://app/info` and in the
+  /// bundle manifest.
   final String version;
 
   /// Initial route to display
@@ -202,8 +205,10 @@ class ApplicationDefinition {
 
     return ApplicationDefinition(
       type: json['type'] as String? ?? 'application',
-      title: json['title'] as String,
-      version: json['version'] as String,
+      // Optional in the DSL (spec §1.2.1).
+      title: json['title'] as String? ?? '',
+      // Optional in the DSL; omitted means 1.0 (spec §1.7.1).
+      version: json['version'] as String? ?? MCPUIDSLVersion.minimum,
       initialRoute: json['initialRoute'] as String? ?? '/',
       routes: routes,
       theme: theme,

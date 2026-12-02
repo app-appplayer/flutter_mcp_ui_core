@@ -3,39 +3,40 @@
 /// Core owns the single source of truth for the DSL version. Runtime and
 /// generator consume these constants; they do not declare their own.
 class MCPUIDSLVersion {
-  /// Current canonical DSL version (2-part `major.minor` form).
-  ///
-  /// The 1.4 cut shipped — the registry, the schema `$id` and the conformance
-  /// gate all say 1.4 — while this constant still said 1.3. It is the value a
-  /// document with no stamp collapses to and the one a host reports, so it
-  /// named a version of the DSL that is no longer what this package
-  /// implements.
+  /// Highest DSL version this package implements (2-part `major.minor`).
+  /// It is the level a runtime reports for itself (`{{runtime.version}}`).
   static const String current = '1.4';
 
-  /// Minimum supported DSL version. Pre-launch the canonical form was
-  /// reset at 1.3 — older 1.0/1.1/1.2 shapes are not a supported runtime
-  /// contract and any stamp below this is normalised by [resolve].
-  static const String minimum = '1.3';
+  /// Oldest DSL version a document may declare, and the version an omitted
+  /// or unrecognised stamp resolves to (spec §1.7.1). A document is judged by
+  /// the contract it declares (§1.7.5); the oldest contract is the one every
+  /// published document already satisfies, so defaulting to it never closes
+  /// a document that opens today.
+  static const String minimum = '1.0';
 
-  /// All supported DSL versions (2-part `major.minor`).
-  ///
-  /// 1.3 stays supported: documents stamped 1.3 keep their stamp instead of
-  /// being silently re-labelled 1.4 by [resolve].
-  static const List<String> supported = ['1.3', '1.4'];
+  /// Every DSL version a document may declare (2-part `major.minor`). Each
+  /// version contains the ones before it, so [current] implements them all.
+  static const List<String> supported = ['1.0', '1.1', '1.2', '1.3', '1.4'];
 
-  /// Version changelog.
+  /// What each DSL version introduced.
   static const Map<String, String> changelog = {
-    '1.3': 'Canonical baseline — widgets, actions, state, theming, '
-        'permissions, channels, templates, bundle metadata, dashboard '
-        'compact rendering.',
+    '1.0': 'Application and page definitions, routing, widgets, data '
+        'binding and expressions, and the core action system.',
+    '1.1': 'Client actions and bindings, permissions, channels, static '
+        'templates, responsive layout, event propagation, validation.',
+    '1.2': 'Application metadata, `ui://app/info`, `bundle://` assets and '
+        'bundle serving.',
+    '1.3': 'Modern theme system, dashboard compact rendering, templates, '
+        'route transitions.',
     '1.4': 'Asset and icon references as primitives (AssetRef / IconRef), '
         'multi-origin composition (`view`, ambient origin), navigation '
         '`openUrl`, qrCode / barcode / pdfViewer, and a Color primitive that '
         'is checked wherever a color is taken.',
   };
 
-  /// Check if a version is compatible. Accepts both 2-part (`1.3`) and
-  /// 3-part (`1.3.0`) forms — comparison uses `major.minor` only.
+  /// Whether [version] is a DSL version a document may declare. Accepts both
+  /// 2-part (`1.3`) and 3-part (`1.3.0`) forms — comparison uses
+  /// `major.minor` only.
   static bool isCompatible(String version) {
     final normalized = _normalize(version);
     return supported.contains(normalized);
@@ -44,14 +45,28 @@ class MCPUIDSLVersion {
   /// Get the latest compatible version.
   static String getLatestCompatible() => current;
 
-  /// Resolve a raw `version` stamp from a DSL document to a supported
-  /// canonical value. Returns [current] when the stamp is null, not a
-  /// String, or not recognised — the runtime and DSL ship together, so
-  /// unknown stamps collapse to the canonical form rather than raising.
+  /// Resolve the `version` a DSL document declares (spec §1.7.1):
+  /// - a supported version resolves to itself;
+  /// - a later minor of the same major resolves to [current];
+  /// - anything else — absent, not a string, another major, a string that is
+  ///   not a version (an application's release number) — resolves to
+  ///   [minimum]. The caller reports it; it never rejects the document.
   static String resolve(Object? raw) {
-    if (raw is! String) return current;
-    final normalized = _normalize(raw);
-    return supported.contains(normalized) ? normalized : current;
+    if (raw is! String) return minimum;
+    final normalized = _normalize(raw.trim());
+    if (supported.contains(normalized)) return normalized;
+    if (_isLaterMinor(normalized)) return current;
+    return minimum;
+  }
+
+  static bool _isLaterMinor(String normalized) {
+    final parts = normalized.split('.');
+    final cur = current.split('.');
+    if (parts.length != 2) return false;
+    final major = int.tryParse(parts[0]);
+    final minor = int.tryParse(parts[1]);
+    if (major == null || minor == null) return false;
+    return major == int.parse(cur[0]) && minor > int.parse(cur[1]);
   }
 
   /// Normalize a version string to 2-part `major.minor` form. Accepts

@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../constants/dsl_version.dart';
+
 import 'action_definition.dart';
 import 'channel_definition.dart';
 import 'page_config.dart';
@@ -12,8 +14,9 @@ import 'widget_definition.dart';
 /// Provides explicit typed fields for page structure, lifecycle hooks,
 /// and theme overrides that [PageConfig] stores in untyped maps.
 ///
-/// v1.1 additions: [version], [permissions], [channels] fields for
-/// client resource access, permission control, and bidirectional channels.
+/// [version] is the DSL version the page targets (spec §1.3.1 · §1.7);
+/// [permissions] and [channels] carry client resource access control and
+/// bidirectional channels.
 @immutable
 class PageDefinition {
   /// Page type (should be 'page')
@@ -25,7 +28,9 @@ class PageDefinition {
   /// Page route
   final String? route;
 
-  /// v1.1: MCP UI DSL version ("1.0" default, "1.1" for v1.1 features)
+  /// DSL version this page targets (spec §1.3.1), resolved by
+  /// [MCPUIDSLVersion.resolve]; absent means the application's declared
+  /// version applies. Not a release number.
   final String? version;
 
   /// Page content widget tree
@@ -101,9 +106,12 @@ class PageDefinition {
     this.metadata,
   });
 
-  /// Whether this page uses v1.1 features
+  /// Whether this page uses features introduced in v1.1 or later: it
+  /// declares a DSL version above 1.0, or carries permissions or channels.
   bool get isV1_1 =>
-      version == '1.1' || permissions != null || channels != null;
+      (version != null && MCPUIDSLVersion.resolve(version) != '1.0') ||
+      permissions != null ||
+      channels != null;
 
   /// Create a PageDefinition from JSON
   factory PageDefinition.fromJson(Map<String, dynamic> json) {

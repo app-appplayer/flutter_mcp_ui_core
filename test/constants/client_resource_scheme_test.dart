@@ -74,45 +74,59 @@ void main() {
   // MCPUIDSLVersion constants
   group('MCPUIDSLVersion constants', () {
     test('Normal: current version is 1.4', () {
-      expect(MCPUIDSLVersion.current, equals('1.4'),
-          reason: 'the 1.4 cut shipped: registry, schema and the conformance '
-              'gate all say 1.4, and this is what an unstamped document '
-              'collapses to');
+      expect(MCPUIDSLVersion.current, equals('1.4'));
     });
 
-    test('Normal: minimum version is 1.3', () {
-      expect(MCPUIDSLVersion.minimum, equals('1.3'));
+    test('Normal: minimum version is 1.0 (spec §1.7.1 default)', () {
+      expect(MCPUIDSLVersion.minimum, equals('1.0'));
     });
 
-    test('Normal: supported list is [1.3, 1.4]', () {
-      expect(MCPUIDSLVersion.supported, equals(['1.3', '1.4']),
-          reason: '1.3 stays supported so a document stamped 1.3 keeps its '
-              'stamp rather than being relabelled');
+    test('Normal: every declarable DSL version is supported', () {
+      expect(MCPUIDSLVersion.supported,
+          equals(['1.0', '1.1', '1.2', '1.3', '1.4']));
     });
 
-    test('Normal: isCompatible works for 2-part and 3-part 1.3', () {
-      expect(MCPUIDSLVersion.isCompatible('1.3'), isTrue);
-      expect(MCPUIDSLVersion.isCompatible('1.3.0'), isTrue);
-      expect(MCPUIDSLVersion.isCompatible('1.3.5'), isTrue);
+    test('Normal: isCompatible works for 2-part and 3-part forms', () {
+      for (final v in ['1.0', '1.1.0', '1.2', '1.3', '1.3.5', '1.4.0']) {
+        expect(MCPUIDSLVersion.isCompatible(v), isTrue, reason: v);
+      }
     });
 
-    test('Boundary: isCompatible rejects pre-reset and future versions', () {
-      expect(MCPUIDSLVersion.isCompatible('1.0.0'), isFalse);
-      expect(MCPUIDSLVersion.isCompatible('1.2.0'), isFalse);
+    test('Boundary: isCompatible rejects other majors and later minors', () {
+      expect(MCPUIDSLVersion.isCompatible('0.3.0'), isFalse);
+      expect(MCPUIDSLVersion.isCompatible('1.5'), isFalse);
       expect(MCPUIDSLVersion.isCompatible('2.0.0'), isFalse);
     });
 
-    test('Normal: resolve collapses unknown / missing stamps to current', () {
-      // Unknown or missing collapses to current, which is now 1.4.
-      expect(MCPUIDSLVersion.resolve(null), equals('1.4'));
-      expect(MCPUIDSLVersion.resolve(123), equals('1.4'));
-      expect(MCPUIDSLVersion.resolve('9.9'), equals('1.4'));
-      expect(MCPUIDSLVersion.resolve('1.0'), equals('1.4'));
-      // A supported stamp keeps its own value — 1.3 documents are not
-      // relabelled as 1.4 just because the canonical version moved.
+    test('Normal: resolve keeps every declared DSL version', () {
+      expect(MCPUIDSLVersion.resolve('1.0'), equals('1.0'));
+      expect(MCPUIDSLVersion.resolve('1.0.0'), equals('1.0'));
+      expect(MCPUIDSLVersion.resolve('1.1'), equals('1.1'));
+      expect(MCPUIDSLVersion.resolve('1.2.0'), equals('1.2'));
       expect(MCPUIDSLVersion.resolve('1.3'), equals('1.3'));
-      expect(MCPUIDSLVersion.resolve('1.3.0'), equals('1.3'));
       expect(MCPUIDSLVersion.resolve('1.4'), equals('1.4'));
+      expect(MCPUIDSLVersion.resolve(' 1.4 '), equals('1.4'));
+    });
+
+    test('Normal: omitted or unrecognised stamps resolve to 1.0', () {
+      expect(MCPUIDSLVersion.resolve(null), equals('1.0'));
+      expect(MCPUIDSLVersion.resolve(123), equals('1.0'));
+      // An application's release number is not a DSL version.
+      expect(MCPUIDSLVersion.resolve('0.3.0'), equals('1.0'));
+      expect(MCPUIDSLVersion.resolve('2.0'), equals('1.0'));
+      expect(MCPUIDSLVersion.resolve('9.9'), equals('1.0'));
+      expect(MCPUIDSLVersion.resolve('latest'), equals('1.0'));
+      expect(MCPUIDSLVersion.resolve(''), equals('1.0'));
+    });
+
+    test('Boundary: a later minor resolves to current (§1.7.2)', () {
+      expect(MCPUIDSLVersion.resolve('1.5'), equals('1.4'));
+      expect(MCPUIDSLVersion.resolve('1.12.0'), equals('1.4'));
+    });
+
+    test('Normal: changelog names every supported version', () {
+      expect(MCPUIDSLVersion.changelog.keys.toList(),
+          equals(MCPUIDSLVersion.supported));
     });
 
     test('Normal: getLatestCompatible returns current', () {

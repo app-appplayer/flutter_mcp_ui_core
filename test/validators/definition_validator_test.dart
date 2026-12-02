@@ -34,20 +34,44 @@ void main() {
       expect(result.isValid, isFalse);
     });
 
-    test('Error: missing title', () {
+    // Spec §1.2.1: `title` and `version` are optional.
+    test('Normal: missing title is valid', () {
       final json = {
         'version': '1.0',
         'routes': {'/': 'ui://home'},
       };
 
       final result = validator.validateApplication(json);
-      expect(result.isValid, isFalse);
-      expect(result.errors.any((e) => e.path?.contains('title') ?? false), isTrue);
+      expect(result.isValid, isTrue);
     });
 
-    test('Error: missing version', () {
+    test('Normal: missing version is valid', () {
       final json = {
         'title': 'App',
+        'routes': {'/': 'ui://home'},
+      };
+
+      final result = validator.validateApplication(json);
+      expect(result.isValid, isTrue);
+    });
+
+    test('Boundary: a release number as version warns, stays valid', () {
+      final json = {
+        'version': '0.3.0',
+        'routes': {'/': 'ui://home'},
+      };
+
+      final result = validator.validateApplication(json);
+      expect(result.isValid, isTrue);
+      expect(
+          result.errors.any((e) =>
+              e.path == 'version' && e.severity == ValidationSeverity.warning),
+          isTrue);
+    });
+
+    test('Error: non-string version is a type mismatch', () {
+      final json = {
+        'version': 1.4,
         'routes': {'/': 'ui://home'},
       };
 

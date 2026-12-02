@@ -1,3 +1,4 @@
+import '../constants/dsl_version.dart';
 import '../constants/widget_types.dart';
 import '../models/widget_config.dart';
 import '../models/action_config.dart';
@@ -13,15 +14,9 @@ class UIValidator {
   static ValidationResult validateApplicationConfig(ApplicationConfig config) {
     final errors = <ValidationError>[];
     
-    // Validate required fields
-    if (config.title.isEmpty) {
-      errors.add(ValidationError.requiredField('title'));
-    }
-    
-    if (config.version.isEmpty) {
-      errors.add(ValidationError.requiredField('version'));
-    }
-    
+    // `title` and `version` are optional (spec §1.2.1); an empty title draws
+    // no title bar, and an omitted version is DSL 1.0 (§1.7.1).
+
     if (config.routes.isEmpty) {
       errors.add(ValidationError.requiredField('routes'));
     }
@@ -107,19 +102,16 @@ class UIValidator {
       
       if (type == 'application') {
         // Validate required fields before creating ApplicationConfig
-        if (!json.containsKey('title') || json['title'] == null || (json['title'] as String).isEmpty) {
+        // `title` and `version` are optional (spec §1.2.1). A `version`
+        // that is not a DSL version is reported, never rejected (§1.7.1).
+        final declared = json['version'];
+        if (declared is String &&
+            !MCPUIDSLVersion.isCompatible(declared.trim())) {
           errors.add(ValidationError(
-            message: 'Required field missing: title',
-            code: 'REQUIRED_FIELD',
-            severity: ValidationSeverity.error,
-            path: 'title',
-          ));
-        }
-        if (!json.containsKey('version') || json['version'] == null || (json['version'] as String).isEmpty) {
-          errors.add(ValidationError(
-            message: 'Required field missing: version',
-            code: 'REQUIRED_FIELD',
-            severity: ValidationSeverity.error,
+            message: 'version "$declared" is not a DSL version; it resolves '
+                'as ${MCPUIDSLVersion.resolve(declared)} (spec §1.7.1)',
+            code: 'UNKNOWN_DSL_VERSION',
+            severity: ValidationSeverity.warning,
             path: 'version',
           ));
         }
@@ -132,15 +124,17 @@ class UIValidator {
           ));
         }
         
-        // If we have errors already, return them
-        if (errors.isNotEmpty) {
+        // If we have errors already, return them (warnings do not stop it)
+        if (errors.any((e) => e.severity == ValidationSeverity.error)) {
           return ValidationResult.fromErrors(errors);
         }
         
         // Validate as application
         try {
           final appConfig = ApplicationConfig.fromJson(json);
-          return validateApplicationConfig(appConfig);
+          // Keep the warnings gathered above alongside the config checks.
+          return ValidationResult.fromErrors(
+              [...errors, ...validateApplicationConfig(appConfig).errors]);
         } catch (e) {
           errors.add(ValidationError(
             message: 'Invalid application configuration: ${e.toString()}',

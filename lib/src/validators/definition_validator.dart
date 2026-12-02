@@ -1,4 +1,5 @@
 import '../constants/action_types.dart';
+import '../constants/dsl_version.dart';
 import '../constants/widget_types.dart';
 import '../exceptions/validation_exception.dart';
 
@@ -30,9 +31,10 @@ class DefinitionValidator {
   ValidationResult validateApplication(Map<String, dynamic> json) {
     final errors = <ValidationError>[];
 
-    // Required fields
-    _requireString(json, 'title', 'title', errors);
-    _requireString(json, 'version', 'version', errors);
+    // `title` and `version` are optional (spec §1.2.1); `version` is checked
+    // by [_checkDslVersion].
+    _optionalString(json, 'title', errors);
+    _checkDslVersion(json, errors);
 
     if (!json.containsKey('routes') || json['routes'] is! Map) {
       errors.add(ValidationError.requiredField('routes'));
@@ -279,6 +281,44 @@ class DefinitionValidator {
   // -------------------------------------------------------------------------
 
   /// Require a non-empty string field in the JSON map
+  /// A present optional field must be a string.
+  void _optionalString(
+    Map<String, dynamic> json,
+    String field,
+    List<ValidationError> errors,
+  ) {
+    if (json.containsKey(field) && json[field] != null && json[field] is! String) {
+      errors.add(ValidationError.typeMismatch(
+          field, String, json[field].runtimeType));
+    }
+  }
+
+  /// The root `version` is the DSL version the document declares (spec
+  /// §1.7.1). It is optional, and a value that is not a DSL version this
+  /// package implements is reported as a warning, never as an error.
+  void _checkDslVersion(
+    Map<String, dynamic> json,
+    List<ValidationError> errors,
+  ) {
+    final raw = json['version'];
+    if (raw == null) return;
+    if (raw is! String) {
+      errors.add(
+          ValidationError.typeMismatch('version', String, raw.runtimeType));
+      return;
+    }
+    if (!MCPUIDSLVersion.isCompatible(raw.trim())) {
+      errors.add(ValidationError(
+        message: 'version "$raw" is not a DSL version; it resolves as '
+            '${MCPUIDSLVersion.resolve(raw)} (spec §1.7.1). An application '
+            'release number belongs in ui://app/info.',
+        code: 'UNKNOWN_DSL_VERSION',
+        path: 'version',
+        severity: ValidationSeverity.warning,
+      ));
+    }
+  }
+
   void _requireString(
     Map<String, dynamic> json,
     String field,

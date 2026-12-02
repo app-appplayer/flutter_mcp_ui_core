@@ -27,13 +27,17 @@ final restored = ThemeDefinition.fromDtcg(dtcg);
 
 // Widget subtrees are built from the canonical type constants, so a typo is
 // a compile error rather than a widget that silently fails to render.
-final layout = WidgetConfig(
+final layout = WidgetDefinition(
   type: WidgetTypes.linear,
   properties: {'direction': 'vertical'},
   children: [
-    WidgetConfig(type: WidgetTypes.text, properties: {'content': 'Hello'}),
+    WidgetDefinition(type: WidgetTypes.text, properties: {'text': 'Hello'}),
   ],
 );
+
+// toJson() writes the DSL shape: properties sit beside `type`.
+// {type: linear, direction: vertical, children: [{type: text, text: Hello}]}
+final json = layout.toJson();
 ```
 
 ## Learn more

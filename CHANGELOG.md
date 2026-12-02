@@ -1,3 +1,14 @@
+## [0.7.1] - 2026-12-02
+
+### Fixed
+- README Quick Start builds the tree with `WidgetDefinition` (it used the
+  deprecated `WidgetConfig`, whose `toJson` nests properties under
+  `properties`) and gives `text` its canonical field (`content` is the legacy
+  alias); it shows the DSL-shaped `toJson` output.
+
+### Changed
+- `mcp_bundle` floor raised to `^0.4.16` (expression integer literals are integers).
+
 ## [0.7.0] - 2026-11-30
 
 ### Breaking (behaviour)

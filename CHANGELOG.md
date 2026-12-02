@@ -1,3 +1,10 @@
+## [0.7.2] - 2026-12-02
+
+### Changed
+- Widgets schema regenerated: `numberField.thousandSeparator` and
+  `numberStepper` descriptions say what `true` / `false` / a string mean and
+  where the stepper starts (spec §2.6.12 · §2.6.21).
+
 ## [0.7.1] - 2026-12-02
 
 ### Fixed

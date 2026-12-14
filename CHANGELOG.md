@@ -1,3 +1,13 @@
+## [0.7.4] - 2026-12-15
+
+### Fixed
+- Application and page schemas accept `responsive: {formFactor}` (spec 14
+  §14.1.3). The spec names the document pins, and the schemas refused them,
+  so a document using one failed validation.
+- The application schema accepts `breakpoints` (spec 14 §14.1.2).
+- The theme schema accepts a binding for `mode` (`{{app.themeMode}}`, spec 05
+  §5.2); it allowed only the three literals.
+
 ## [0.7.3] - 2026-12-15
 
 ### Added

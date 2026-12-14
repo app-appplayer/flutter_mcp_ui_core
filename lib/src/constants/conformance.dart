@@ -124,6 +124,10 @@ class ConformanceLevels {
     'gauge',
     'heatmap',
     'graph',
+    'trend',
+    'linearGauge',
+    'xyPlot',
+    'spectrum',
 
     // Media
     'mediaPlayer',

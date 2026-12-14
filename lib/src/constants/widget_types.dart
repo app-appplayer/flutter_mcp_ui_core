@@ -202,6 +202,10 @@ class WidgetTypes {
   static const String scrollAnimated = 'scrollAnimated';
   static const String splitter = 'splitter';
   static const String spreadsheet = 'spreadsheet';
+  static const String trend = 'trend';
+  static const String linearGauge = 'linearGauge';
+  static const String xyPlot = 'xyPlot';
+  static const String spectrum = 'spectrum';
   static const String staggeredGrid = 'staggeredGrid';
   static const String view = 'view';
   static const String voiceInput = 'voiceInput';
@@ -285,6 +289,10 @@ class WidgetTypes {
       qrCode,
       richTextEditor,
       spreadsheet,
+      trend,
+      linearGauge,
+      xyPlot,
+      spectrum,
     ],
     'performance': [
       lazy,

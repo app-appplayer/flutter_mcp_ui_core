@@ -1,5 +1,6 @@
 import '../constants/widget_types.dart';
 import 'parameter_spec.dart';
+import 'widget_spec_registry.g.dart';
 
 /// Represents a complete widget specification
 class WidgetSpec {
@@ -2634,48 +2635,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
     ),
 
     // ===== Advanced Widgets (additional) =====
-    WidgetTypes.chart: const WidgetSpec(
-      type: WidgetTypes.chart,
-      category: 'advanced',
-      parameters: {
-        'chartType': ParameterSpec(
-          name: 'chartType',
-          type: String,
-          required: true,
-          allowedValues: ['line', 'bar', 'pie', 'scatter', 'area', 'radar'],
-          description: 'Type of chart to render',
-        ),
-        'data': ParameterSpec(
-          name: 'data',
-          type: dynamic,
-          required: true,
-          description: 'Chart data series',
-        ),
-        'title': ParameterSpec(
-          name: 'title',
-          type: String,
-          description: 'Chart title',
-        ),
-        'legend': ParameterSpec(
-          name: 'legend',
-          type: bool,
-          defaultValue: true,
-          description: 'Whether to show legend',
-        ),
-        'width': ParameterSpec(
-          name: 'width',
-          type: dynamic,
-          description: 'Chart width',
-        ),
-        'height': ParameterSpec(
-          name: 'height',
-          type: dynamic,
-          description: 'Chart height',
-        ),
-      },
-      requiredParameters: ['chartType', 'data'],
-      description: 'A chart widget supporting multiple chart types',
-    ),
 
     WidgetTypes.calendar: const WidgetSpec(
       type: WidgetTypes.calendar,
@@ -3722,42 +3681,6 @@ WidgetTypes.baseline: const WidgetSpec(
       description: 'Displays a chronological timeline of events',
     ),
 
-    WidgetTypes.gauge: const WidgetSpec(
-      type: WidgetTypes.gauge,
-      category: 'advanced',
-      parameters: {
-        'value': ParameterSpec(
-          name: 'value',
-          type: dynamic,
-          required: true,
-          description: 'Current gauge value',
-        ),
-        'min': ParameterSpec(
-          name: 'min',
-          type: dynamic,
-          defaultValue: 0.0,
-          description: 'Minimum value',
-        ),
-        'max': ParameterSpec(
-          name: 'max',
-          type: dynamic,
-          defaultValue: 100.0,
-          description: 'Maximum value',
-        ),
-        'label': ParameterSpec(
-          name: 'label',
-          type: String,
-          description: 'Gauge label text',
-        ),
-        'segments': ParameterSpec(
-          name: 'segments',
-          type: List,
-          description: 'Color segments for different value ranges',
-        ),
-      },
-      requiredParameters: ['value'],
-      description: 'A gauge widget displaying a value within a range',
-    ),
 
     WidgetTypes.heatmap: const WidgetSpec(
       type: WidgetTypes.heatmap,
@@ -3821,40 +3744,6 @@ WidgetTypes.baseline: const WidgetSpec(
       description: 'A hierarchical tree view with expandable nodes',
     ),
 
-    WidgetTypes.graph: const WidgetSpec(
-      type: WidgetTypes.graph,
-      category: 'advanced',
-      parameters: {
-        'nodes': ParameterSpec(
-          name: 'nodes',
-          type: List,
-          required: true,
-          description: 'List of graph nodes ({id, label, x, y})',
-        ),
-        'edges': ParameterSpec(
-          name: 'edges',
-          type: List,
-          required: true,
-          description: 'List of graph edges ({from, to, label}). §10.12 spells the\n'
-              'endpoints `from`/`to`; `source`/`target` is a legacy spelling the\n'
-              'runtime still reads, and is not offered to authors.',
-        ),
-        'directed': ParameterSpec(
-          name: 'directed',
-          type: bool,
-          defaultValue: false,
-          description: 'Whether the graph is directed',
-        ),
-        'interactive': ParameterSpec(
-          name: 'interactive',
-          type: bool,
-          defaultValue: true,
-          description: 'Whether nodes can be dragged',
-        ),
-      },
-      requiredParameters: ['nodes', 'edges'],
-      description: 'Renders a graph with nodes and edges',
-    ),
 
     WidgetTypes.networkGraph: const WidgetSpec(
       type: WidgetTypes.networkGraph,
@@ -4255,29 +4144,39 @@ WidgetTypes.baseline: const WidgetSpec(
     ),
   };
 
+  /// Every spec: the curated entries, then the spec-derived ones for the
+  /// types without a curated entry (`widget_spec_registry.g.dart`). A widget
+  /// added to the spec is known here without a hand-written entry, and the
+  /// plotting widgets (`chart`, `graph`, `gauge`, …) are described by the spec
+  /// alone.
+  static final Map<String, WidgetSpec> _all = {
+    ...generatedWidgetSpecs,
+    ..._specs,
+  };
+
   /// Get specification for a widget type
-  static WidgetSpec? getSpec(String type) => _specs[type];
+  static WidgetSpec? getSpec(String type) => _all[type];
 
   /// Get all widget specifications
-  static Map<String, WidgetSpec> get allSpecs => Map.unmodifiable(_specs);
+  static Map<String, WidgetSpec> get allSpecs => Map.unmodifiable(_all);
 
   /// Get all widget types
-  static List<String> get allTypes => _specs.keys.toList();
+  static List<String> get allTypes => _all.keys.toList();
 
   /// Get widget types by category
   static List<String> getTypesByCategory(String category) {
-    return _specs.entries
+    return _all.entries
         .where((entry) => entry.value.category == category)
         .map((entry) => entry.key)
         .toList();
   }
 
   /// Check if a widget type exists
-  static bool hasType(String type) => _specs.containsKey(type);
+  static bool hasType(String type) => _all.containsKey(type);
 
   /// Get all categories
   static List<String> get allCategories {
-    return _specs.values
+    return _all.values
         .map((spec) => spec.category)
         .toSet()
         .toList();

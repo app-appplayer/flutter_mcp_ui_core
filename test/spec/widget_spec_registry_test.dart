@@ -11,7 +11,7 @@ void main() {
         expect(WidgetSpecRegistry.getSpec('box'), isNotNull);
         expect(WidgetSpecRegistry.getSpec('image'), isNotNull);
         expect(WidgetSpecRegistry.getSpec('icon'), isNotNull);
-        
+
         // Test multi-word widgets with CamelCase
         expect(WidgetSpecRegistry.getSpec('textInput'), isNotNull);
         expect(WidgetSpecRegistry.getSpec('loadingIndicator'), isNotNull);
@@ -24,8 +24,10 @@ void main() {
       test('returns null for invalid widget types', () {
         expect(WidgetSpecRegistry.getSpec('invalidWidget'), isNull);
         expect(WidgetSpecRegistry.getSpec(''), isNull);
-        expect(WidgetSpecRegistry.getSpec('text-input'), isNull); // Wrong format
-        expect(WidgetSpecRegistry.getSpec('loading-indicator'), isNull); // Wrong format
+        expect(
+            WidgetSpecRegistry.getSpec('text-input'), isNull); // Wrong format
+        expect(WidgetSpecRegistry.getSpec('loading-indicator'),
+            isNull); // Wrong format
       });
 
       test('widget specs have correct properties', () {
@@ -161,7 +163,8 @@ void main() {
         expect(inputTypes, contains('textInput')); // CamelCase
         expect(inputTypes, contains('checkbox'));
 
-        final navigationTypes = WidgetSpecRegistry.getTypesByCategory('navigation');
+        final navigationTypes =
+            WidgetSpecRegistry.getTypesByCategory('navigation');
         expect(navigationTypes, contains('headerBar')); // CamelCase
         expect(navigationTypes, contains('bottomNavigation')); // CamelCase
       });
@@ -174,19 +177,19 @@ void main() {
     group('allSpecs', () {
       test('contains all defined widgets', () {
         final allSpecs = WidgetSpecRegistry.allSpecs;
-        
+
         // Single-word widgets
         expect(allSpecs.containsKey('text'), isTrue);
         expect(allSpecs.containsKey('button'), isTrue);
         expect(allSpecs.containsKey('box'), isTrue);
-        
+
         // Multi-word widgets with CamelCase
         expect(allSpecs.containsKey('textInput'), isTrue);
         expect(allSpecs.containsKey('loadingIndicator'), isTrue);
         expect(allSpecs.containsKey('bottomNavigation'), isTrue);
         expect(allSpecs.containsKey('scrollView'), isTrue);
         expect(allSpecs.containsKey('mediaPlayer'), isTrue);
-        
+
         // Should NOT contain hyphenated names
         expect(allSpecs.containsKey('text-input'), isFalse);
         expect(allSpecs.containsKey('loading-indicator'), isFalse);
@@ -224,9 +227,50 @@ void main() {
 
         final linearSpec = WidgetSpecRegistry.getSpec('linear')!;
         final directionParam = linearSpec.parameters['direction']!;
-        expect(directionParam.allowedValues, equals(['vertical', 'horizontal']));
+        expect(
+            directionParam.allowedValues, equals(['vertical', 'horizontal']));
         expect(directionParam.defaultValue, equals('vertical'));
       });
+    });
+  });
+
+  group('spec-derived entries', () {
+    test('every widget type has a spec', () {
+      final missing = [
+        for (final t in WidgetTypes.allTypes)
+          if (WidgetSpecRegistry.getSpec(t) == null) t,
+      ];
+      expect(missing, isEmpty);
+    });
+
+    test('graph is the data-series widget of the spec, not a node graph', () {
+      final graph = WidgetSpecRegistry.getSpec('graph')!;
+      expect(
+          graph.parameters.keys, containsAll(['data', 'chartType', 'yAxis']));
+      expect(graph.requiredParameters, ['data']);
+      expect(graph.parameters.containsKey('nodes'), isFalse);
+    });
+
+    test('the instrument widgets are known with their parameters', () {
+      final trend = WidgetSpecRegistry.getSpec('trend')!;
+      expect(trend.requiredParameters, ['series']);
+      expect(trend.parameters['mode']!.allowedValues, ['roll', 'sweep']);
+      expect(trend.parameters['mode']!.defaultValue, 'roll');
+      expect(WidgetSpecRegistry.getSpec('linearGauge')!.requiredParameters,
+          ['value']);
+      expect(WidgetSpecRegistry.getSpec('xyPlot'), isNotNull);
+      expect(
+          WidgetSpecRegistry.getSpec('spectrum')!
+              .parameters['window']!
+              .allowedValues,
+          contains('hann'));
+      expect(WidgetSpecRegistry.getSpec('gauge')!.parameters.keys,
+          containsAll(['measure', 'limits', 'setpoint']));
+    });
+
+    test('a prose default is never applied as a value', () {
+      final chart = WidgetSpecRegistry.getSpec('chart')!;
+      expect(chart.parameters['backgroundColor']?.defaultValue, isNull);
     });
   });
 }

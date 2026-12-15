@@ -7865,6 +7865,11 @@ const Map<String, WidgetSpec> generatedWidgetSpecs = {
           required: true,
           description:
               'What to render — an inline definition, a `ui://` URI on the current origin,'),
+      'route': ParameterSpec(
+          name: 'route',
+          type: String,
+          description:
+              'With an application source, the key in its `routes` of the page to'),
       'props': ParameterSpec(
           name: 'props',
           type: dynamic,

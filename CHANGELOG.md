@@ -1,3 +1,8 @@
+## [0.7.6] - 2026-12-15
+
+### Added
+- `view.route` in the generated widget schema and registry (spec 02 §2.13.1).
+
 ## [0.7.5] - 2026-12-15
 
 ### Added

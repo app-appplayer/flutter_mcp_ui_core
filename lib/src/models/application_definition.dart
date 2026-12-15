@@ -106,6 +106,15 @@ class ApplicationDefinition {
   /// Fallback locale when translation is missing
   final String? fallbackLocale;
 
+  /// `i18n.locale` (§ 12.1.1, § 12.10): the document's own choice of active
+  /// locale — a BCP 47 tag or a binding to its state. Null: the layer above
+  /// (the host, or the embedding document) decides.
+  final String? locale;
+
+  /// `i18n.enforce` (§ 12.10): this document's language comes first for
+  /// every document it embeds.
+  final bool enforceI18n;
+
   /// Locale → key → string text bundle (§ 12.1.1).
   final Map<String, dynamic>? text;
 
@@ -155,6 +164,8 @@ class ApplicationDefinition {
     this.defaultLocale,
     this.locales,
     this.fallbackLocale,
+    this.locale,
+    this.enforceI18n = false,
     this.text,
     this.pluralization,
     this.numberFormat,
@@ -179,15 +190,13 @@ class ApplicationDefinition {
 
     // Parse navigation
     final navigation = json['navigation'] != null
-        ? NavigationConfig.fromJson(
-            json['navigation'] as Map<String, dynamic>)
+        ? NavigationConfig.fromJson(json['navigation'] as Map<String, dynamic>)
         : null;
 
     // Parse initial state from json['state']['initial'] or json['initialState']
-    final initialState =
-        (json['state'] as Map<String, dynamic>?)?['initial']
-                as Map<String, dynamic>? ??
-            json['initialState'] as Map<String, dynamic>?;
+    final initialState = (json['state'] as Map<String, dynamic>?)?['initial']
+            as Map<String, dynamic>? ??
+        json['initialState'] as Map<String, dynamic>?;
 
     // Parse v1.2 metadata fields
     final timestamps = json['timestamps'] != null
@@ -239,15 +248,21 @@ class ApplicationDefinition {
           : null,
       // i18n — spec § 12.1.1 canonical key is `locales`; older bundles
       // may still emit `supportedLocales`, so both are accepted.
-      defaultLocale: (json['i18n'] as Map<String, dynamic>?)?['defaultLocale'] as String? ??
+      defaultLocale: (json['i18n'] as Map<String, dynamic>?)?['defaultLocale']
+              as String? ??
           json['defaultLocale'] as String?,
-      locales: ((json['i18n'] as Map<String, dynamic>?)?['locales'] as List<dynamic>?)
+      locales: ((json['i18n'] as Map<String, dynamic>?)?['locales']
+                  as List<dynamic>?)
               ?.cast<String>() ??
-          ((json['i18n'] as Map<String, dynamic>?)?['supportedLocales'] as List<dynamic>?)
+          ((json['i18n'] as Map<String, dynamic>?)?['supportedLocales']
+                  as List<dynamic>?)
               ?.cast<String>() ??
           (json['supportedLocales'] as List<dynamic>?)?.cast<String>(),
-      fallbackLocale: (json['i18n'] as Map<String, dynamic>?)?['fallbackLocale'] as String? ??
+      fallbackLocale: (json['i18n'] as Map<String, dynamic>?)?['fallbackLocale']
+              as String? ??
           json['fallbackLocale'] as String?,
+      locale: (json['i18n'] as Map<String, dynamic>?)?['locale'] as String?,
+      enforceI18n: (json['i18n'] as Map<String, dynamic>?)?['enforce'] == true,
       text: (json['i18n'] as Map<String, dynamic>?)?['text']
           as Map<String, dynamic>?,
       pluralization: (json['i18n'] as Map<String, dynamic>?)?['pluralization']
@@ -321,6 +336,8 @@ class ApplicationDefinition {
     final hasI18n = defaultLocale != null ||
         locales != null ||
         fallbackLocale != null ||
+        locale != null ||
+        enforceI18n ||
         text != null ||
         pluralization != null ||
         numberFormat != null ||
@@ -331,6 +348,8 @@ class ApplicationDefinition {
         if (defaultLocale != null) 'defaultLocale': defaultLocale,
         if (locales != null) 'locales': locales,
         if (fallbackLocale != null) 'fallbackLocale': fallbackLocale,
+        if (locale != null) 'locale': locale,
+        if (enforceI18n) 'enforce': true,
         if (text != null) 'text': text,
         if (pluralization != null) 'pluralization': pluralization,
         if (numberFormat != null) 'numberFormat': numberFormat,
@@ -373,9 +392,8 @@ class ApplicationDefinition {
     final routes = Map<String, dynamic>.from(config.routes);
 
     // Parse theme map as ThemeDefinition
-    final theme = config.theme != null
-        ? ThemeDefinition.fromJson(config.theme!)
-        : null;
+    final theme =
+        config.theme != null ? ThemeDefinition.fromJson(config.theme!) : null;
 
     // Parse navigation map as NavigationConfig
     final navigation = config.navigation != null
@@ -383,8 +401,7 @@ class ApplicationDefinition {
         : null;
 
     // Parse initial state from state map
-    final initialState =
-        config.state?['initial'] as Map<String, dynamic>?;
+    final initialState = config.state?['initial'] as Map<String, dynamic>?;
 
     return ApplicationDefinition(
       type: config.type,
@@ -427,6 +444,8 @@ class ApplicationDefinition {
     String? defaultLocale,
     List<String>? locales,
     String? fallbackLocale,
+    String? locale,
+    bool? enforceI18n,
     Map<String, dynamic>? text,
     Map<String, dynamic>? pluralization,
     Map<String, dynamic>? numberFormat,
@@ -462,6 +481,8 @@ class ApplicationDefinition {
       defaultLocale: defaultLocale ?? this.defaultLocale,
       locales: locales ?? this.locales,
       fallbackLocale: fallbackLocale ?? this.fallbackLocale,
+      locale: locale ?? this.locale,
+      enforceI18n: enforceI18n ?? this.enforceI18n,
       text: text ?? this.text,
       pluralization: pluralization ?? this.pluralization,
       numberFormat: numberFormat ?? this.numberFormat,
@@ -546,8 +567,8 @@ class ApplicationDefinition {
     return true;
   }
 
-  bool _templateMapsEqual(Map<String, TemplateDefinition>? a,
-      Map<String, TemplateDefinition>? b) {
+  bool _templateMapsEqual(
+      Map<String, TemplateDefinition>? a, Map<String, TemplateDefinition>? b) {
     if (a == null && b == null) return true;
     if (a == null || b == null) return false;
     if (a.length != b.length) return false;
@@ -596,8 +617,7 @@ class NavigationConfig {
   factory NavigationConfig.fromJson(Map<String, dynamic> json) {
     final rawItems = (json['items'] as List?) ?? [];
     final items = rawItems
-        .map((item) =>
-            NavigationItem.fromJson(item as Map<String, dynamic>))
+        .map((item) => NavigationItem.fromJson(item as Map<String, dynamic>))
         .toList();
 
     return NavigationConfig(
@@ -772,7 +792,8 @@ class DashboardConfig {
           onTap == other.onTap;
 
   @override
-  int get hashCode => content.hashCode ^ refreshInterval.hashCode ^ onTap.hashCode;
+  int get hashCode =>
+      content.hashCode ^ refreshInterval.hashCode ^ onTap.hashCode;
 
   @override
   String toString() {

@@ -15,6 +15,10 @@ class ThemeDefinition {
   /// `'light'` / `'dark'` / `'system'`.
   final String mode;
 
+  /// `theme.enforce` (§ 5.1, § 5.2.1): this theme comes first for every
+  /// document embedded below the one that declares it.
+  final bool enforce;
+
   // 14 token domains.
   final ColorSchemeDefinition? color;
   final TypographyDefinition? typography;
@@ -36,6 +40,7 @@ class ThemeDefinition {
 
   const ThemeDefinition({
     this.mode = 'system',
+    this.enforce = false,
     this.color,
     this.typography,
     this.spacing,
@@ -61,6 +66,7 @@ class ThemeDefinition {
 
     return ThemeDefinition(
       mode: (json['mode'] as String?) ?? 'system',
+      enforce: json['enforce'] == true,
       color: read('color', ColorSchemeDefinition.fromJson),
       typography: read('typography', TypographyDefinition.fromJson),
       spacing: read('spacing', SpacingDefinition.fromJson),
@@ -116,15 +122,13 @@ class ThemeDefinition {
           ? DtcgCodec.decodeOpacity(json['opacity'] as Map<String, dynamic>)
           : null,
       focusRing: json['focusRing'] is Map<String, dynamic>
-          ? DtcgCodec.decodeFocusRing(
-              json['focusRing'] as Map<String, dynamic>)
+          ? DtcgCodec.decodeFocusRing(json['focusRing'] as Map<String, dynamic>)
           : null,
       zIndex: json['zIndex'] is Map<String, dynamic>
           ? DtcgCodec.decodeZIndex(json['zIndex'] as Map<String, dynamic>)
           : null,
       component: json['component'] is Map<String, dynamic>
-          ? DtcgCodec.decodeComponent(
-              json['component'] as Map<String, dynamic>)
+          ? DtcgCodec.decodeComponent(json['component'] as Map<String, dynamic>)
           : null,
       light: json['light'] is Map<String, dynamic>
           ? ThemeDefinition.fromDtcg(json['light'] as Map<String, dynamic>)
@@ -137,6 +141,7 @@ class ThemeDefinition {
 
   Map<String, dynamic> toJson() {
     final m = <String, dynamic>{'mode': mode};
+    if (enforce) m['enforce'] = true;
     if (color != null) m['color'] = color!.toJson();
     if (typography != null) m['typography'] = typography!.toJson();
     if (spacing != null) m['spacing'] = spacing!.toJson();
@@ -162,18 +167,23 @@ class ThemeDefinition {
       'mode': mode,
     };
     if (color != null) m['color'] = DtcgCodec.encodeColor(color!);
-    if (typography != null) m['typography'] = DtcgCodec.encodeTypography(typography!);
+    if (typography != null)
+      m['typography'] = DtcgCodec.encodeTypography(typography!);
     if (spacing != null) m['spacing'] = DtcgCodec.encodeSpacing(spacing!);
     if (shape != null) m['shape'] = DtcgCodec.encodeShape(shape!);
-    if (elevation != null) m['elevation'] = DtcgCodec.encodeElevation(elevation!);
+    if (elevation != null)
+      m['elevation'] = DtcgCodec.encodeElevation(elevation!);
     if (motion != null) m['motion'] = DtcgCodec.encodeMotion(motion!);
     if (density != null) m['density'] = DtcgCodec.encodeDensity(density!);
-    if (breakpoints != null) m['breakpoints'] = DtcgCodec.encodeBreakpoints(breakpoints!);
+    if (breakpoints != null)
+      m['breakpoints'] = DtcgCodec.encodeBreakpoints(breakpoints!);
     if (border != null) m['border'] = DtcgCodec.encodeBorder(border!);
     if (opacity != null) m['opacity'] = DtcgCodec.encodeOpacity(opacity!);
-    if (focusRing != null) m['focusRing'] = DtcgCodec.encodeFocusRing(focusRing!);
+    if (focusRing != null)
+      m['focusRing'] = DtcgCodec.encodeFocusRing(focusRing!);
     if (zIndex != null) m['zIndex'] = DtcgCodec.encodeZIndex(zIndex!);
-    if (component != null) m['component'] = DtcgCodec.encodeComponent(component!);
+    if (component != null)
+      m['component'] = DtcgCodec.encodeComponent(component!);
     if (light != null) m['light'] = light!.toDtcg();
     if (dark != null) m['dark'] = dark!.toDtcg();
     return m;
@@ -181,6 +191,7 @@ class ThemeDefinition {
 
   ThemeDefinition copyWith({
     String? mode,
+    bool? enforce,
     ColorSchemeDefinition? color,
     TypographyDefinition? typography,
     SpacingDefinition? spacing,
@@ -199,6 +210,7 @@ class ThemeDefinition {
   }) =>
       ThemeDefinition(
         mode: mode ?? this.mode,
+        enforce: enforce ?? this.enforce,
         color: color ?? this.color,
         typography: typography ?? this.typography,
         spacing: spacing ?? this.spacing,

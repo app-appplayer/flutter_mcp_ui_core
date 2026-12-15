@@ -1,3 +1,13 @@
+## [0.7.5] - 2026-12-15
+
+### Added
+- `ThemeDefinition.enforce` (`theme.enforce`, spec 05 §5.1).
+- `ApplicationDefinition.locale` and `enforceI18n` (`i18n.locale`,
+  `i18n.enforce`, spec 12 §12.1.1).
+- Schemas: theme `enforce`; application `i18n.locale` (tag or binding) and
+  `i18n.enforce`; `view.theme` defaults to `own` and `view.i18n` is new
+  (spec 02 §2.13.1).
+
 ## [0.7.4] - 2026-12-15
 
 ### Fixed

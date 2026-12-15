@@ -7888,10 +7888,17 @@ const Map<String, WidgetSpec> generatedWidgetSpecs = {
       'theme': ParameterSpec(
           name: 'theme',
           type: String,
-          defaultValue: 'inherit',
-          allowedValues: ['inherit', 'own'],
+          defaultValue: 'own',
+          allowedValues: ['own', 'inherit'],
           description:
-              '`inherit` (default) renders the embedded definition under the embedder\'s'),
+              'Whose theme comes first in the embedded subtree (§6.11.5). `own`'),
+      'i18n': ParameterSpec(
+          name: 'i18n',
+          type: String,
+          defaultValue: 'own',
+          allowedValues: ['own', 'inherit'],
+          description:
+              'Whose language comes first in the embedded subtree (§6.11.5, §12.10) —'),
     },
     requiredParameters: ['source'],
     description:

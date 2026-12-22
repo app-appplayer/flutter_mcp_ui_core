@@ -28,14 +28,19 @@ void main() {
       test('getEventSpec returns null for invalid events', () {
         expect(ActionSpecRegistry.getEventSpec('invalid'), isNull);
         expect(ActionSpecRegistry.getEventSpec(''), isNull);
-        expect(ActionSpecRegistry.getEventSpec('doubleClick'), isNull); // Legacy camelCase no longer registered
+        expect(ActionSpecRegistry.getEventSpec('doubleClick'),
+            isNull); // Legacy camelCase no longer registered
       });
 
       test('getEventPropertyKey returns correct keys', () {
-        expect(ActionSpecRegistry.getEventPropertyKey('click'), equals('click'));
-        expect(ActionSpecRegistry.getEventPropertyKey('double-click'), equals('double-click'));
-        expect(ActionSpecRegistry.getEventPropertyKey('right-click'), equals('right-click'));
-        expect(ActionSpecRegistry.getEventPropertyKey('long-press'), equals('long-press'));
+        expect(
+            ActionSpecRegistry.getEventPropertyKey('click'), equals('click'));
+        expect(ActionSpecRegistry.getEventPropertyKey('double-click'),
+            equals('double-click'));
+        expect(ActionSpecRegistry.getEventPropertyKey('right-click'),
+            equals('right-click'));
+        expect(ActionSpecRegistry.getEventPropertyKey('long-press'),
+            equals('long-press'));
         expect(ActionSpecRegistry.getEventPropertyKey('invalid'), isNull);
       });
 
@@ -271,6 +276,44 @@ void main() {
         expect(condSpec.parameters['condition']!.required, isTrue);
         expect(condSpec.parameters['then']!.required, isTrue);
         expect(condSpec.parameters['else']!.required, isFalse);
+      });
+
+      test('client.readFile declares encoding and the byte range (§4.12.2)',
+          () {
+        final spec = ActionSpecRegistry.getActionSpec('client.readFile')!;
+        expect(spec.parameters['encoding']!.defaultValue, equals('utf-8'));
+        expect(spec.parameters['offset']!.type, equals(int));
+        expect(spec.parameters['offset']!.defaultValue, equals(0));
+        expect(spec.parameters['length']!.type, equals(int));
+        expect(spec.parameters['length']!.required, isFalse);
+        expect(spec.parameters['length']!.defaultValue, isNull);
+      });
+
+      test('client.readFile keeps a base64 range through validation', () {
+        final validated = ActionSpecRegistry.validateAction({
+          'type': 'client.readFile',
+          'path': '/data/image.bin',
+          'encoding': 'base64',
+          'offset': 1024,
+          'length': 4096,
+        });
+        expect(validated['encoding'], equals('base64'));
+        expect(validated['offset'], equals(1024));
+        expect(validated['length'], equals(4096));
+      });
+
+      test('client.httpRequest declares responseType (§4.12.5)', () {
+        final spec = ActionSpecRegistry.getActionSpec('client.httpRequest')!;
+        final param = spec.parameters['responseType']!;
+        expect(param.required, isFalse);
+        expect(param.defaultValue, isNull);
+
+        final validated = ActionSpecRegistry.validateAction({
+          'type': 'client.httpRequest',
+          'url': 'https://api.example.com/file',
+          'responseType': 'base64',
+        });
+        expect(validated['responseType'], equals('base64'));
       });
     });
   });

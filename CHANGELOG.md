@@ -1,3 +1,17 @@
+## [0.7.7] - 2026-12-22
+
+### Added
+- Action registry: `client.readFile` declares `encoding`, `offset` and
+  `length`; `client.httpRequest` declares `responseType` (spec 1.4 §4.12.2,
+  §4.12.5).
+
+### Changed
+- Depends on `mcp_bundle` ^0.4.17.
+
+### Fixed
+- The header of the generated widget schema names its source, the 1.4 widget
+  registry; it named 1.3. The schema itself is unchanged.
+
 ## [0.7.6] - 2026-12-15
 
 ### Added

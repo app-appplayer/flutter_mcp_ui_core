@@ -605,6 +605,9 @@ class ActionSpecRegistry {
       parameters: {
         'type': ParameterSpec(name: 'type', type: String, required: true, defaultValue: 'client.readFile', description: 'Action type identifier'),
         'path': ParameterSpec(name: 'path', type: String, required: true, description: 'File path to read'),
+        'encoding': ParameterSpec(name: 'encoding', type: String, defaultValue: 'utf-8', description: 'Text encoding (e.g., "utf-8") returns text; "base64" returns the bytes as base64'),
+        'offset': ParameterSpec(name: 'offset', type: int, defaultValue: 0, description: 'First byte to read'),
+        'length': ParameterSpec(name: 'length', type: int, description: 'Bytes to read; absent reads to the end of the file. A text read keeps whole characters'),
       },
       requiredParameters: ['type', 'path'],
     ),
@@ -640,6 +643,7 @@ class ActionSpecRegistry {
         'method': ParameterSpec(name: 'method', type: String, defaultValue: 'GET', description: 'HTTP method'),
         'headers': ParameterSpec(name: 'headers', type: Map, description: 'Request headers'),
         'body': ParameterSpec(name: 'body', type: dynamic, description: 'Request body'),
+        'responseType': ParameterSpec(name: 'responseType', type: String, description: 'Form of event.data: "json", "text" or "base64"; absent, a JSON content type gives json and any other gives text'),
       },
       requiredParameters: ['type', 'url'],
     ),

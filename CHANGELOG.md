@@ -1,3 +1,11 @@
+## [0.8.1] - 2026-12-27
+
+### Fixed
+- 0.8.0 could not be installed on a Dart SDK earlier than 3.13: it required
+  `json_schema ^5.2.3`, and that version requires Dart 3.13. The floor is
+  `^5.1.1` again, as in 0.7.7, so the package installs on every SDK it
+  declares.
+
 ## [0.8.0] - 2026-12-23
 
 MCP UI DSL 1.5. 1.5 defines the contract between a runtime and the host that

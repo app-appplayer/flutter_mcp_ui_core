@@ -941,7 +941,8 @@ void main() {
           'channel': 'ch1',
         });
         expect(def.action, equals(act));
-        expect(def.type, equals('channel.$act'));
+        expect(def.type, equals('channel'));
+        expect(def.toJson()['action'], equals(act));
       }
     });
 

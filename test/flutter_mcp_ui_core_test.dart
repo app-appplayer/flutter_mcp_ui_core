@@ -2,6 +2,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_mcp_ui_core/flutter_mcp_ui_core.dart';
 
 void main() {
+  test('isAtLeast compares the resolved declared version', () {
+    expect(MCPUIDSLVersion.isAtLeast('1.5', '1.5'), isTrue);
+    expect(MCPUIDSLVersion.isAtLeast('1.5.0', '1.5'), isTrue);
+    expect(MCPUIDSLVersion.isAtLeast('1.9', '1.5'), isTrue);
+    expect(MCPUIDSLVersion.isAtLeast('1.4', '1.5'), isFalse);
+    expect(MCPUIDSLVersion.isAtLeast(null, '1.5'), isFalse);
+    expect(MCPUIDSLVersion.isAtLeast('3.2.1-release', '1.5'), isFalse);
+    expect(MCPUIDSLVersion.isAtLeast('1.0', '1.0'), isTrue);
+  });
+
   group('flutter_mcp_ui_core', () {
     test('should export all core classes', () {
       // Test that all main classes are available
@@ -43,10 +53,10 @@ void main() {
     });
 
     test('should have correct DSL version', () {
-      expect(MCPUIDSLVersion.current, equals('1.4'));
+      expect(MCPUIDSLVersion.current, equals('1.5'));
       expect(MCPUIDSLVersion.minimum, equals('1.0'));
       expect(MCPUIDSLVersion.supported,
-          equals(['1.0', '1.1', '1.2', '1.3', '1.4']));
+          equals(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5']));
       expect(MCPUIDSLVersion.isCompatible('1.3'), isTrue);
       expect(MCPUIDSLVersion.isCompatible('1.3.0'), isTrue);
       expect(MCPUIDSLVersion.isCompatible('1.0.0'), isTrue);

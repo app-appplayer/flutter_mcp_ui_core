@@ -1,0 +1,779 @@
+{
+  "paths": [
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./config",
+          "./data"
+        ]
+      },
+      "path": "./config/app.json",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./config",
+          "./data"
+        ]
+      },
+      "path": "./data/in/rows.csv",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./config",
+          "./data"
+        ]
+      },
+      "path": "./secrets/key.pem",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./config"
+        ]
+      },
+      "path": "./config/../secrets/key.pem",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./config"
+        ]
+      },
+      "path": "./config/in/../app.json",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "dslVersion": "1.4",
+      "declared": {
+        "paths": [
+          "./config"
+        ]
+      },
+      "path": "./config/in/../app.json",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "/srv/data"
+        ]
+      },
+      "path": "/srv/data/../secrets/key.pem",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./output"
+        ]
+      },
+      "path": "./output/report.txt",
+      "expect": "admit"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./output"
+        ]
+      },
+      "path": "./config/app.json",
+      "expect": "PERMISSION_DENIED"
+    }
+  ],
+  "patterns": [
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "excludePaths": [
+          "./data/secrets"
+        ]
+      },
+      "path": "./data/a.json",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "excludePaths": [
+          "./data/secrets"
+        ]
+      },
+      "path": "./data/secrets/key.pem",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "excludePaths": [
+          "./data/secrets"
+        ]
+      },
+      "path": "./data/secretsauce.txt",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "excludePaths": [
+          "./data/secrets"
+        ]
+      },
+      "path": "./data/Secrets/key.pem",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "action": "client.listFiles",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "excludePaths": [
+          "./data/secrets"
+        ]
+      },
+      "path": "./data/secrets",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "*"
+        ],
+        "excludePaths": [
+          "**/.git"
+        ]
+      },
+      "path": "./app/.git/config",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "*"
+        ],
+        "excludePaths": [
+          "**/*.pem"
+        ]
+      },
+      "path": "/home/a/key.pem",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data/*.txt"
+        ]
+      },
+      "path": "./data/a.txt",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data/*.txt"
+        ]
+      },
+      "path": "./data/a.csv",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data/*.txt"
+        ]
+      },
+      "path": "./data/in/a.txt",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data/**/*.{csv,txt}"
+        ]
+      },
+      "path": "./data/a.txt",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data/**/*.{csv,txt}"
+        ]
+      },
+      "path": "./data/in/deep/a.csv",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./logs/app-?.log"
+        ]
+      },
+      "path": "./logs/app-1.log",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./logs/app-?.log"
+        ]
+      },
+      "path": "./logs/app-10.log",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./*"
+        ]
+      },
+      "path": "./a.txt",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./*"
+        ]
+      },
+      "path": "/etc/passwd",
+      "expect": "PERMISSION_DENIED"
+    }
+  ],
+  "extensions": [
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "extensions": [
+          "json",
+          "txt"
+        ]
+      },
+      "path": "./data/a.json",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "extensions": [
+          ".json"
+        ]
+      },
+      "path": "./data/a.JSON",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "extensions": [
+          "json"
+        ]
+      },
+      "path": "./data/a.csv",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ]
+      },
+      "path": "./data/a.bin",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "extensions": []
+      },
+      "path": "./data/a.json",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.read",
+      "dslVersion": "1.4",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "extensions": []
+      },
+      "path": "./data/a.json",
+      "expect": "admit"
+    },
+    {
+      "category": "file.read",
+      "action": "client.listFiles",
+      "declared": {
+        "paths": [
+          "./data"
+        ],
+        "extensions": [
+          "json"
+        ]
+      },
+      "path": "./data",
+      "expect": "admit"
+    }
+  ],
+  "size": [
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./out"
+        ],
+        "maxSize": "1KB"
+      },
+      "path": "./out/a.txt",
+      "bytes": 1024,
+      "expect": "admit"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./out"
+        ],
+        "maxSize": "1KB"
+      },
+      "path": "./out/a.txt",
+      "bytes": 1025,
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./out"
+        ],
+        "maxSize": 10
+      },
+      "path": "./out/a.txt",
+      "content": "가나다라",
+      "encoding": "utf-8",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./out"
+        ],
+        "maxSize": 12
+      },
+      "path": "./out/a.txt",
+      "content": "가나다라",
+      "encoding": "utf-8",
+      "expect": "admit"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./out"
+        ],
+        "maxSize": 3
+      },
+      "path": "./out/a.bin",
+      "content": "AAECAw==",
+      "encoding": "base64",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "file.write",
+      "declared": {
+        "paths": [
+          "./out"
+        ],
+        "maxSize": 4
+      },
+      "path": "./out/a.bin",
+      "content": "AAECAw==",
+      "encoding": "base64",
+      "expect": "admit"
+    }
+  ],
+  "domains": [
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "api.example.com"
+        ]
+      },
+      "url": "https://api.example.com/v1/items",
+      "expect": "admit"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "api.example.com"
+        ]
+      },
+      "url": "https://API.Example.com/v1/items",
+      "expect": "admit"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "api.example.com"
+        ]
+      },
+      "url": "https://evil.example.net/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "*.example.com"
+        ]
+      },
+      "url": "https://a.b.example.com/",
+      "expect": "admit"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "*.example.com"
+        ]
+      },
+      "url": "https://example.com/",
+      "expect": "admit"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "*.example.com"
+        ]
+      },
+      "url": "https://notexample.com/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": []
+      },
+      "url": "https://api.example.com/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {},
+      "url": "https://api.example.com/",
+      "expect": "admit"
+    },
+    {
+      "category": "network.websocket",
+      "declared": {
+        "domains": [
+          "live.example.com"
+        ]
+      },
+      "url": "wss://live.example.com/feed",
+      "expect": "admit"
+    },
+    {
+      "category": "network.websocket",
+      "declared": null,
+      "url": "wss://live.example.com/feed",
+      "expect": "PERMISSION_DENIED"
+    }
+  ],
+  "plainHttp": [
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "192.168.0.10"
+        ]
+      },
+      "url": "http://192.168.0.10/state",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "http://192.168.0.10"
+        ]
+      },
+      "url": "http://192.168.0.10/state",
+      "expect": "admit"
+    },
+    {
+      "category": "network.http",
+      "dslVersion": "1.4",
+      "declared": {
+        "domains": [
+          "192.168.0.10"
+        ]
+      },
+      "url": "http://192.168.0.10/state",
+      "expect": "admit"
+    }
+  ],
+  "localhost": [
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "localhost"
+        ]
+      },
+      "url": "http://localhost:8080/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "127.0.0.1"
+        ]
+      },
+      "url": "http://127.0.0.1:8080/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "*"
+        ]
+      },
+      "url": "https://127.1/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "*"
+        ]
+      },
+      "url": "https://[::1]/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": {
+        "domains": [
+          "localhost"
+        ],
+        "blockLocalhost": false
+      },
+      "url": "http://localhost:8080/",
+      "expect": "admit"
+    },
+    {
+      "category": "network.websocket",
+      "declared": {
+        "domains": [
+          "localhost"
+        ],
+        "blockLocalhost": false
+      },
+      "url": "ws://localhost:9000/",
+      "expect": "admit"
+    }
+  ],
+  "undeclared": [
+    {
+      "category": "file.read",
+      "declared": null,
+      "path": "./data/a.json",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "network.http",
+      "declared": null,
+      "url": "https://api.example.com/",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "system.exec",
+      "declared": null,
+      "command": "ls",
+      "expect": "PERMISSION_DENIED"
+    }
+  ],
+  "commands": [
+    {
+      "category": "system.exec",
+      "declared": {
+        "commands": [
+          "ls",
+          "cat"
+        ]
+      },
+      "command": "ls",
+      "expect": "admit"
+    },
+    {
+      "category": "system.exec",
+      "declared": {
+        "commands": [
+          "ls",
+          "cat"
+        ]
+      },
+      "command": "rm",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "system.exec",
+      "declared": {
+        "commands": [
+          "ls"
+        ],
+        "args": {
+          "allowPatterns": [
+            ".*"
+          ]
+        }
+      },
+      "command": "ls 'a;b'",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "category": "system.exec",
+      "declared": {
+        "commands": [
+          "ls"
+        ]
+      },
+      "command": "ls 'a;b'",
+      "expect": "admit"
+    }
+  ],
+  "trust": [
+    {
+      "level": "untrusted",
+      "category": "system.info",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "level": "basic",
+      "category": "system.info",
+      "expect": "admit"
+    },
+    {
+      "level": "basic",
+      "category": "file.read",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "level": "elevated",
+      "category": "file.read",
+      "expect": "admit"
+    },
+    {
+      "level": "elevated",
+      "category": "network.websocket",
+      "expect": "admit"
+    },
+    {
+      "level": "basic",
+      "category": "system.microphone",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "level": "elevated",
+      "category": "system.microphone",
+      "expect": "admit"
+    },
+    {
+      "level": "elevated",
+      "category": "file.write",
+      "expect": "PERMISSION_DENIED"
+    },
+    {
+      "level": "full",
+      "category": "file.write",
+      "expect": "admit"
+    },
+    {
+      "level": "full",
+      "category": "system.exec",
+      "expect": "admit"
+    }
+  ],
+  "order": [
+    {
+      "offered": false,
+      "category": "file.read",
+      "declared": null,
+      "path": "./data/a.json",
+      "expect": "UNSUPPORTED"
+    },
+    {
+      "offered": false,
+      "category": "file.read",
+      "declared": {
+        "paths": [
+          "./data"
+        ]
+      },
+      "path": "./data/a.json",
+      "expect": "UNSUPPORTED"
+    }
+  ]
+}

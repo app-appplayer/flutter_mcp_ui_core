@@ -851,11 +851,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           type: Map,
           description: 'Long press action',
         ),
-        'onRightClick': ParameterSpec(
-          name: 'onRightClick',
-          type: Map,
-          description: 'Right click action',
-        ),
         'variant': ParameterSpec(
           name: 'variant',
           type: String,
@@ -963,12 +958,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           type: Map,
           required: true,
           description: 'Change action',
-        ),
-        'disabled': ParameterSpec(
-          name: 'disabled',
-          type: bool,
-          defaultValue: false,
-          description: 'Whether checkbox is disabled',
         ),
       },
       requiredParameters: ['label', 'value', 'onChange'],
@@ -1621,11 +1610,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           defaultValue: false,
           description: 'Whether rows are selectable',
         ),
-        'pagination': ParameterSpec(
-          name: 'pagination',
-          type: Map,
-          description: 'Pagination configuration',
-        ),
         'rowClick': ParameterSpec(
           name: 'rowClick',
           type: Map,
@@ -1882,12 +1866,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           type: String,
           description: 'Tooltip message on hover/long-press',
         ),
-        'disabled': ParameterSpec(
-          name: 'disabled',
-          type: bool,
-          defaultValue: false,
-          description: 'Whether button is disabled',
-        ),
       },
       requiredParameters: ['icon', 'onTap'],
       description: 'A button that displays an icon without a label',
@@ -1928,11 +1906,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           name: 'errorText',
           type: String,
           description: 'Error message text',
-        ),
-        'validator': ParameterSpec(
-          name: 'validator',
-          type: Map,
-          description: 'Validation rules for the field',
         ),
         'obscureText': ParameterSpec(
           name: 'obscureText',
@@ -2032,12 +2005,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
       type: WidgetTypes.checkboxGroup,
       category: 'input',
       parameters: {
-        'values': ParameterSpec(
-          name: 'values',
-          type: List,
-          required: true,
-          description: 'List of currently selected values',
-        ),
         'items': ParameterSpec(
           name: 'items',
           type: List,
@@ -2332,12 +2299,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           type: String,
           description: 'Button label (for extended FAB)',
         ),
-        'extended': ParameterSpec(
-          name: 'extended',
-          type: bool,
-          defaultValue: false,
-          description: 'Whether to show as extended FAB with label',
-        ),
         'tooltip': ParameterSpec(
           name: 'tooltip',
           type: String,
@@ -2429,12 +2390,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           required: true,
           description: 'Content widget of the bottom sheet',
         ),
-        'dismissible': ParameterSpec(
-          name: 'dismissible',
-          type: bool,
-          defaultValue: true,
-          description: 'Whether the sheet can be dismissed by dragging',
-        ),
         'showDragHandle': ParameterSpec(
           name: 'showDragHandle',
           type: bool,
@@ -2454,12 +2409,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           name: 'title',
           type: String,
           description: 'Dialog title',
-        ),
-        'items': ParameterSpec(
-          name: 'items',
-          type: List,
-          required: true,
-          description: 'List of selectable items ({label, value, icon})',
         ),
         'onChange': ParameterSpec(
           name: 'onChange',
@@ -2524,11 +2473,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           name: 'onLongPress',
           type: Map,
           description: 'Long press action',
-        ),
-        'pan': ParameterSpec(
-          name: 'pan',
-          type: Map,
-          description: 'Pan/drag gesture action',
         ),
       },
       requiredParameters: ['child'],
@@ -2822,27 +2766,11 @@ WidgetTypes.aspectRatio: const WidgetSpec(
       category: 'security',
       canHaveChild: true,
       parameters: {
-        'permission': ParameterSpec(
-          name: 'permission',
-          type: String,
-          required: true,
-          description: 'Permission type to request (e.g., camera, location, storage)',
-        ),
         'child': ParameterSpec(
           name: 'child',
           type: Map,
           required: true,
           description: 'Child widget shown after permission is granted',
-        ),
-        'deniedFallback': ParameterSpec(
-          name: 'deniedFallback',
-          type: Map,
-          description: 'Widget shown when permission is denied',
-        ),
-        'rationale': ParameterSpec(
-          name: 'rationale',
-          type: String,
-          description: 'Explanation of why the permission is needed',
         ),
       },
       requiredParameters: ['permission', 'child'],
@@ -2859,11 +2787,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           type: Map,
           required: true,
           description: 'Child widget shown when online',
-        ),
-        'fallback': ParameterSpec(
-          name: 'fallback',
-          type: Map,
-          description: 'Widget shown when offline',
         ),
         'showRetry': ParameterSpec(
           name: 'showRetry',
@@ -2892,17 +2815,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           type: Map,
           description: 'Widget shown during error state',
         ),
-        'retryAction': ParameterSpec(
-          name: 'retryAction',
-          type: Map,
-          description: 'Action to execute on retry',
-        ),
-        'maxRetries': ParameterSpec(
-          name: 'maxRetries',
-          type: int,
-          defaultValue: 3,
-          description: 'Maximum number of automatic retry attempts',
-        ),
       },
       requiredParameters: ['child'],
       description: 'Wraps a child with automatic error recovery and retry logic',
@@ -2929,12 +2841,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           name: 'hint',
           type: String,
           description: 'Accessibility hint describing the action',
-        ),
-        'excludeSemantics': ParameterSpec(
-          name: 'excludeSemantics',
-          type: bool,
-          defaultValue: false,
-          description: 'Whether to exclude child semantics',
         ),
       },
       requiredParameters: ['child'],
@@ -2974,11 +2880,6 @@ WidgetTypes.aspectRatio: const WidgetSpec(
           type: List,
           required: true,
           description: 'List of child widgets arranged by a flow delegate',
-        ),
-        'delegate': ParameterSpec(
-          name: 'delegate',
-          type: Map,
-          description: 'Flow delegate configuration for custom layout',
         ),
       },
       requiredParameters: ['children'],
@@ -3269,16 +3170,6 @@ WidgetTypes.baseline: const WidgetSpec(
           defaultValue: 1,
           description: 'Step increment for value changes',
         ),
-        'placeholder': ParameterSpec(
-          name: 'placeholder',
-          type: String,
-          description: 'Placeholder text',
-        ),
-        'errorText': ParameterSpec(
-          name: 'errorText',
-          type: String,
-          description: 'Error message text',
-        ),
       },
       requiredParameters: ['value', 'onChange'],
       description: 'A numeric input field with optional min/max constraints',
@@ -3304,12 +3195,6 @@ WidgetTypes.baseline: const WidgetSpec(
           name: 'label',
           type: String,
           description: 'Field label',
-        ),
-        'enableAlpha': ParameterSpec(
-          name: 'enableAlpha',
-          type: bool,
-          defaultValue: false,
-          description: 'Whether to allow alpha channel selection',
         ),
       },
       requiredParameters: ['value', 'onChange'],
@@ -3388,13 +3273,6 @@ WidgetTypes.baseline: const WidgetSpec(
           name: 'lastDate',
           type: String,
           description: 'Latest selectable date (ISO 8601)',
-        ),
-        'mode': ParameterSpec(
-          name: 'mode',
-          type: String,
-          defaultValue: 'calendar',
-          allowedValues: ['calendar', 'input'],
-          description: 'Picker display mode',
         ),
       },
       requiredParameters: ['value', 'onChange'],
@@ -3526,18 +3404,6 @@ WidgetTypes.baseline: const WidgetSpec(
           type: dynamic,
           description: 'Animation height',
         ),
-        'repeat': ParameterSpec(
-          name: 'repeat',
-          type: bool,
-          defaultValue: true,
-          description: 'Whether the animation loops',
-        ),
-        'autoplay': ParameterSpec(
-          name: 'autoplay',
-          type: bool,
-          defaultValue: true,
-          description: 'Whether the animation plays automatically',
-        ),
         'fit': ParameterSpec(
           name: 'fit',
           type: String,
@@ -3610,11 +3476,6 @@ WidgetTypes.baseline: const WidgetSpec(
           type: Map,
           description: 'Action when a draggable is dropped on this target',
         ),
-        'onWillAccept': ParameterSpec(
-          name: 'onWillAccept',
-          type: Map,
-          description: 'Condition to determine if a draggable can be accepted',
-        ),
       },
       requiredParameters: ['child'],
       description: 'A target area that accepts draggable widgets',
@@ -3669,13 +3530,6 @@ WidgetTypes.baseline: const WidgetSpec(
           required: true,
           description: 'List of timeline items ({title, subtitle, icon, color, content})',
         ),
-        'direction': ParameterSpec(
-          name: 'direction',
-          type: String,
-          defaultValue: 'vertical',
-          allowedValues: ['vertical', 'horizontal'],
-          description: 'Timeline layout direction',
-        ),
       },
       requiredParameters: ['items'],
       description: 'Displays a chronological timeline of events',
@@ -3691,21 +3545,6 @@ WidgetTypes.baseline: const WidgetSpec(
           type: dynamic,
           required: true,
           description: 'Heatmap data (2D array or list of {x, y, value})',
-        ),
-        'colorScale': ParameterSpec(
-          name: 'colorScale',
-          type: List,
-          description: 'Color scale from low to high values',
-        ),
-        'xLabels': ParameterSpec(
-          name: 'xLabels',
-          type: List,
-          description: 'Labels for the x-axis',
-        ),
-        'yLabels': ParameterSpec(
-          name: 'yLabels',
-          type: List,
-          description: 'Labels for the y-axis',
         ),
       },
       requiredParameters: ['data'],
@@ -3807,18 +3646,12 @@ WidgetTypes.baseline: const WidgetSpec(
           defaultValue: false,
           description: 'Whether the editor is read-only',
         ),
-        'lineNumbers': ParameterSpec(
-          name: 'lineNumbers',
-          type: bool,
-          defaultValue: true,
-          description: 'Whether to show line numbers',
-        ),
         'theme': ParameterSpec(
           name: 'theme',
           type: String,
           defaultValue: 'dark',
-          allowedValues: ['dark', 'light'],
-          description: 'Editor color theme',
+          description: 'Editor color theme; an unknown name is drawn as '
+              'vsLight',
         ),
       },
       requiredParameters: ['value'],
@@ -3829,22 +3662,6 @@ WidgetTypes.baseline: const WidgetSpec(
       type: WidgetTypes.terminal,
       category: 'advanced',
       parameters: {
-        'output': ParameterSpec(
-          name: 'output',
-          type: dynamic,
-          description: 'Terminal output content (string or list of lines)',
-        ),
-        'onInput': ParameterSpec(
-          name: 'onInput',
-          type: Map,
-          description: 'Action when user enters a command',
-        ),
-        'readOnly': ParameterSpec(
-          name: 'readOnly',
-          type: bool,
-          defaultValue: false,
-          description: 'Whether the terminal is read-only (output only)',
-        ),
         'prompt': ParameterSpec(
           name: 'prompt',
           type: String,
@@ -3860,18 +3677,6 @@ WidgetTypes.baseline: const WidgetSpec(
       type: WidgetTypes.fileExplorer,
       category: 'advanced',
       parameters: {
-        'data': ParameterSpec(
-          name: 'data',
-          type: dynamic,
-          required: true,
-          description: 'File tree data ({name, type, children})',
-        ),
-        'selectable': ParameterSpec(
-          name: 'selectable',
-          type: bool,
-          defaultValue: true,
-          description: 'Whether files and folders are selectable',
-        ),
         'onChange': ParameterSpec(
           name: 'onChange',
           type: Map,
@@ -4144,14 +3949,46 @@ WidgetTypes.baseline: const WidgetSpec(
     ),
   };
 
-  /// Every spec: the curated entries, then the spec-derived ones for the
-  /// types without a curated entry (`widget_spec_registry.g.dart`). A widget
-  /// added to the spec is known here without a hand-written entry, and the
-  /// plotting widgets (`chart`, `graph`, `gauge`, …) are described by the spec
-  /// alone.
+  /// Every spec. What the spec declares comes from the generated entry
+  /// (`widget_spec_registry.g.dart`); a curated entry adds its wording, its
+  /// defaults and the older names a widget still reads.
   static final Map<String, WidgetSpec> _all = {
     ...generatedWidgetSpecs,
-    ..._specs,
+    for (final MapEntry(key: type, value: curated) in _specs.entries)
+      type: switch (generatedWidgetSpecs[type]) {
+        final WidgetSpec declared => WidgetSpec(
+            type: curated.type,
+            category: curated.category,
+            parameters: {...declared.parameters, ...curated.parameters},
+            requiredParameters: declared.requiredParameters,
+            canHaveChildren: curated.canHaveChildren,
+            canHaveChild: curated.canHaveChild,
+            defaults: curated.defaults,
+            description: curated.description,
+          ),
+        null => curated,
+      },
+  };
+
+  /// Other names a required property may be written under (the `aliases` of
+  /// its widget file).
+  static const Map<String, Map<String, List<String>>> _requiredAliases = {
+    'button': {'label': ['text']},
+    'checkboxGroup': {'options': ['items']},
+    'dragTarget': {'builder': ['child']},
+    'grid': {'columns': ['crossAxisCount']},
+    'image': {'src': ['source', 'backgroundImage']},
+    'linear': {'direction': ['orientation', 'scrollDirection']},
+    'lottieAnimation': {'src': ['source']},
+    'margin': {'margin': ['value']},
+    'markdown': {'text': ['content']},
+    'mediaPlayer': {'source': ['src']},
+    'multiSelect': {'options': ['items']},
+    'navigationRail': {'items': ['destinations']},
+    'radioGroup': {'options': ['items']},
+    'segmentedControl': {'options': ['segments']},
+    'select': {'options': ['items']},
+    'text': {'text': ['content']},
   };
 
   /// Get specification for a widget type
@@ -4196,7 +4033,9 @@ WidgetTypes.baseline: const WidgetSpec(
 
     // Check required parameters
     for (final requiredParam in spec.requiredParameters) {
-      if (!params.containsKey(requiredParam)) {
+      final others = _requiredAliases[type]?[requiredParam] ?? const [];
+      if (!params.containsKey(requiredParam) &&
+          !others.any(params.containsKey)) {
         throw Exception('Required parameter "$requiredParam" missing for widget type "$type"');
       }
     }
@@ -4210,8 +4049,7 @@ WidgetTypes.baseline: const WidgetSpec(
       }
 
       // Validate allowed values
-      if (paramSpec.allowedValues != null && 
-          !paramSpec.allowedValues!.contains(entry.value)) {
+      if (!paramSpec.accepts(entry.value)) {
         throw Exception(
           'Invalid value "${entry.value}" for parameter "${entry.key}". '
           'Allowed values: ${paramSpec.allowedValues!.join(", ")}'

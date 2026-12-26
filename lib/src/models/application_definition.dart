@@ -58,6 +58,13 @@ class ApplicationDefinition {
   /// Application services configuration
   final Map<String, dynamic>? services;
 
+  /// The MCP resources the application declares (03 §3.5.6), by name, as
+  /// written: `uri`, `subscribe`, `onUpdate`, `onError`.
+  final Map<String, dynamic>? resources;
+
+  /// The channels the application declares (08 §8.6), by name, as written.
+  final Map<String, dynamic>? channels;
+
   // -- v1.2 metadata fields (all optional) --
 
   /// Application identifier (v1.2)
@@ -149,6 +156,8 @@ class ApplicationDefinition {
     this.initialState,
     this.lifecycle,
     this.services,
+    this.resources,
+    this.channels,
     // v1.2
     this.id,
     this.description,
@@ -225,6 +234,12 @@ class ApplicationDefinition {
       initialState: initialState,
       lifecycle: json['lifecycle'] as Map<String, dynamic>?,
       services: json['services'] as Map<String, dynamic>?,
+      resources: json['resources'] is Map
+          ? Map<String, dynamic>.from(json['resources'] as Map)
+          : null,
+      channels: json['channels'] is Map
+          ? Map<String, dynamic>.from(json['channels'] as Map)
+          : null,
       // v1.2
       id: json['id'] as String?,
       description: json['description'] as String?,
@@ -309,6 +324,12 @@ class ApplicationDefinition {
       result['lifecycle'] = lifecycle;
     }
 
+    if (resources != null) {
+      result['resources'] = resources;
+    }
+    if (channels != null) {
+      result['channels'] = channels;
+    }
     if (services != null) {
       result['services'] = services;
     }
@@ -429,6 +450,8 @@ class ApplicationDefinition {
     Map<String, dynamic>? initialState,
     Map<String, dynamic>? lifecycle,
     Map<String, dynamic>? services,
+    Map<String, dynamic>? resources,
+    Map<String, dynamic>? channels,
     // v1.2
     String? id,
     String? description,
@@ -466,6 +489,8 @@ class ApplicationDefinition {
       initialState: initialState ?? this.initialState,
       lifecycle: lifecycle ?? this.lifecycle,
       services: services ?? this.services,
+      resources: resources ?? this.resources,
+      channels: channels ?? this.channels,
       // v1.2
       id: id ?? this.id,
       description: description ?? this.description,
@@ -509,6 +534,8 @@ class ApplicationDefinition {
           _dynamicMapsEqual(initialState, other.initialState) &&
           _dynamicMapsEqual(lifecycle, other.lifecycle) &&
           _dynamicMapsEqual(services, other.services) &&
+          _dynamicMapsEqual(resources, other.resources) &&
+          _dynamicMapsEqual(channels, other.channels) &&
           id == other.id &&
           description == other.description &&
           icon == other.icon &&
@@ -536,6 +563,8 @@ class ApplicationDefinition {
       initialState.hashCode ^
       lifecycle.hashCode ^
       services.hashCode ^
+      resources.hashCode ^
+      channels.hashCode ^
       id.hashCode ^
       description.hashCode ^
       icon.hashCode ^

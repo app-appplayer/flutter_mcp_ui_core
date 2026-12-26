@@ -1,5 +1,7 @@
 import 'package:meta/meta.dart';
 
+import '../spec/action_spec_registry.dart';
+import '../utils/json_equals.dart';
 import 'action_config.dart';
 import 'widget_definition.dart';
 
@@ -33,13 +35,14 @@ sealed class ActionDefinition {
       return ClientActionDefinition.fromJson(json);
     }
 
-    // Channel actions have type starting with 'channel.'
-    if (type.startsWith('channel.')) {
+    // `channel` with a bare operation; `channel.<operation>` is its alias.
+    if (type == 'channel' || type.startsWith('channel.')) {
       return ChannelActionDefinition.fromJson(json);
     }
 
-    // Permission actions have type starting with 'permission.'
-    if (type.startsWith('permission.')) {
+    // `permission` with the operation in `action`; `permission.<operation>`
+    // is its alias.
+    if (type == 'permission' || type.startsWith('permission.')) {
       return PermissionRevokeActionDefinition.fromJson(json);
     }
 
@@ -56,95 +59,46 @@ sealed class ActionDefinition {
       'sequence' => SequenceActionDefinition.fromJson(json),
       'animation' => AnimationActionDefinition.fromJson(json),
       'cancel' => CancelActionDefinition.fromJson(json),
+      _ when ActionSpecRegistry.getActionSpec(type) != null =>
+        PlainActionDefinition.fromJson(json),
       _ => throw ArgumentError('Unknown ActionDefinition type "$type". '
           'Supported types: state, navigation, tool, resource, dialog, '
           'batch, conditional, notification, parallel, sequence, '
-          'animation, cancel, permission.*, client.*, channel.*'),
+          'animation, cancel, channel, permission, client.*, and the types '
+          'of ActionSpecRegistry'),
     };
   }
 
   /// Create an [ActionDefinition] from a legacy [ActionConfig]
   factory ActionDefinition.fromConfig(ActionConfig config) {
-    // Client actions have type starting with 'client.'
-    if (config.type.startsWith('client.')) {
-      return ClientActionDefinition(
-        action: config.type,
-        params: config.getParameter<Map<String, dynamic>>('params'),
-        onSuccess: _parseConfigSingleAction(config.getParameter('onSuccess')),
-        onError: _parseConfigSingleAction(config.getParameter('onError')),
-        confirmMessage: config.getParameter<String>('confirmMessage'),
-        requireConfirmation: config.getParameter<bool>('requireConfirmation'),
-      );
-    }
-
-    // Channel actions have type starting with 'channel.'
-    if (config.type.startsWith('channel.')) {
-      return ChannelActionDefinition(
-        action: config.type.replaceFirst('channel.', ''),
-        channel: config.getParameter<String>('channel') ?? '',
-      );
-    }
+    List<ActionDefinition> actions() =>
+        config.actions?.map(ActionDefinition.fromConfig).toList() ?? const [];
+    final fields = <String, dynamic>{...config.parameters, 'type': config.type};
 
     return switch (config.type) {
-      'state' => StateActionDefinition(
-          action: config.getParameter<String>('action') ?? 'set',
-          binding: config.getParameter<String>('binding') ?? '',
-          value: config.getParameter('value'),
-        ),
-      'navigation' => NavigationActionDefinition(
-          action: config.getParameter<String>('action') ?? 'push',
-          route: config.getParameter<String>('route'),
-          params: config.getParameter<Map<String, dynamic>>('params'),
-          index: config.getParameter<int>('index'),
-        ),
-      'tool' => ToolActionDefinition(
-          tool: config.getParameter<String>('tool') ?? '',
-          params: config.getParameter<Map<String, dynamic>>('params'),
-          onSuccess: _parseConfigSingleAction(
-              config.getParameter<Map<String, dynamic>>('onSuccess')),
-          onError: _parseConfigSingleAction(
-              config.getParameter<Map<String, dynamic>>('onError')),
-          retry: config.getParameter<Map<String, dynamic>>('retry') != null
-              ? RetryStrategy.fromJson(
-                  config.getParameter<Map<String, dynamic>>('retry')!)
-              : null,
-          bindResult: config.getParameter<String>('bindResult'),
-          timeout: config.getParameter<int>('timeout'),
-          onTimeout: _parseConfigSingleAction(
-              config.getParameter<Map<String, dynamic>>('onTimeout')),
-          id: config.getParameter<String>('id'),
-          cancellable: config.getParameter<bool>('cancellable'),
-          onCancel: _parseConfigSingleAction(
-              config.getParameter<Map<String, dynamic>>('onCancel')),
-          loading: _parseConfigLoading(config.getParameter('loading')),
-        ),
-      'resource' => ResourceActionDefinition(
-          action: config.getParameter<String>('action') ?? 'subscribe',
-          uri: config.getParameter<String>('uri') ?? '',
-          binding: config.getParameter<String>('binding'),
-          method: config.getParameter<String>('method'),
-          target: config.getParameter<String>('target'),
-          data: config.getParameter('data'),
-          bindResult: config.getParameter<String>('bindResult'),
-          scope: config.getParameter<String>('scope'),
-        ),
-      'dialog' => DialogActionDefinition(
-          dialogType: config.getParameter<String>('dialogType') ?? 'alert',
-          title: config.getParameter<String>('title'),
-          content: config.getParameter<String>('content'),
-          dismissible: config.getParameter<bool>('dismissible'),
-          actions: _parseDialogButtons(config.getParameter<List>('actions')),
-          child: config.getParameter<Map<String, dynamic>>('child') != null
-              ? WidgetDefinition.fromJson(
-                  config.getParameter<Map<String, dynamic>>('child')!)
-              : config.getParameter<Map<String, dynamic>>('body') != null
-                  ? WidgetDefinition.fromJson(
-                      config.getParameter<Map<String, dynamic>>('body')!)
-                  : null,
-        ),
       'batch' => BatchActionDefinition(
-          actions: config.actions?.map(ActionDefinition.fromConfig).toList() ??
-              const [],
+          actions: actions(),
+          sequential: fields['sequential'] as bool? ?? true,
+          stopOnError: fields['stopOnError'] as bool? ?? false,
+          id: fields['id'] as String?,
+          cancellable: fields['cancellable'] as bool?,
+          onCancel: _parseConfigSingleAction(fields['onCancel']),
+        ),
+      'parallel' => ParallelActionDefinition(
+          actions: actions(),
+          onAllComplete: _parseConfigSingleAction(fields['onAllComplete']),
+          onAnyError: _parseConfigSingleAction(fields['onAnyError']),
+          id: fields['id'] as String?,
+          cancellable: fields['cancellable'] as bool?,
+          onCancel: _parseConfigSingleAction(fields['onCancel']),
+        ),
+      'sequence' => SequenceActionDefinition(
+          actions: actions(),
+          stopOnError: fields['stopOnError'] as bool? ?? true,
+          onComplete: _parseConfigSingleAction(fields['onComplete']),
+          id: fields['id'] as String?,
+          cancellable: fields['cancellable'] as bool?,
+          onCancel: _parseConfigSingleAction(fields['onCancel']),
         ),
       'conditional' => ConditionalActionDefinition(
           condition: config.condition ?? '',
@@ -156,35 +110,8 @@ sealed class ActionDefinition {
               ? ActionDefinition.fromConfig(config.elseAction!)
               : null,
         ),
-      'notification' => NotificationActionDefinition(
-          message: config.getParameter<String>('message') ?? '',
-          severity: config.getParameter<String>('severity'),
-          duration: config.getParameter<int>('duration'),
-          position: config.getParameter<String>('position'),
-          action: config.getParameter<Map<String, dynamic>>('action') != null
-              ? NotificationAction.fromJson(
-                  config.getParameter<Map<String, dynamic>>('action')!)
-              : null,
-        ),
-      'parallel' => ParallelActionDefinition(
-          actions: config.actions?.map(ActionDefinition.fromConfig).toList() ??
-              const [],
-        ),
-      'sequence' => SequenceActionDefinition(
-          actions: config.actions?.map(ActionDefinition.fromConfig).toList() ??
-              const [],
-        ),
-      'animation' => AnimationActionDefinition(
-          action: config.getParameter<String>('action') ?? 'play',
-          target: config.getParameter<String>('target') ?? '',
-          duration: config.getParameter<int>('duration'),
-          curve: config.getParameter<String>('curve'),
-        ),
-      'cancel' => CancelActionDefinition(
-          target: config.getParameter<String>('target') ?? '',
-        ),
-      _ => throw ArgumentError('Unknown ActionConfig type "${config.type}". '
-          'Cannot convert to ActionDefinition.'),
+      // Every other action holds its fields as parameters.
+      _ => ActionDefinition.fromJson(fields),
     };
   }
 
@@ -193,23 +120,6 @@ sealed class ActionDefinition {
       Map<String, dynamic>? json) {
     if (json == null) return null;
     return ActionDefinition.fromJson(json);
-  }
-
-  /// Parse loading config from a config parameter (string or map)
-  static LoadingConfig? _parseConfigLoading(dynamic value) {
-    if (value == null) return null;
-    if (value is String) return LoadingConfig(binding: value);
-    if (value is Map<String, dynamic>) return LoadingConfig.fromJson(value);
-    return null;
-  }
-
-  /// Parse dialog button list from config parameter
-  static List<DialogButton>? _parseDialogButtons(List<dynamic>? list) {
-    if (list == null) return null;
-    return list
-        .whereType<Map<String, dynamic>>()
-        .map(DialogButton.fromJson)
-        .toList();
   }
 }
 
@@ -230,10 +140,14 @@ class StateActionDefinition extends ActionDefinition {
   /// The value to apply (interpretation depends on [action])
   final dynamic value;
 
+  /// Position of the element `removeAt` removes
+  final int? index;
+
   const StateActionDefinition({
     required this.action,
     required this.binding,
     this.value,
+    this.index,
   });
 
   @override
@@ -244,7 +158,9 @@ class StateActionDefinition extends ActionDefinition {
     return StateActionDefinition(
       action: json['action'] as String? ?? 'set',
       binding: json['binding'] as String? ?? '',
-      value: json['value'],
+      // `amount` is an older name of the step `increment` takes.
+      value: json['value'] ?? json['amount'],
+      index: json['index'] as int?,
     );
   }
 
@@ -255,6 +171,7 @@ class StateActionDefinition extends ActionDefinition {
       'action': action,
       'binding': binding,
       if (value != null) 'value': value,
+      if (index != null) 'index': index,
     };
   }
 
@@ -266,6 +183,7 @@ class StateActionDefinition extends ActionDefinition {
         'action': action,
         'binding': binding,
         if (value != null) 'value': value,
+        if (index != null) 'index': index!,
       },
     );
   }
@@ -277,10 +195,11 @@ class StateActionDefinition extends ActionDefinition {
           runtimeType == other.runtimeType &&
           action == other.action &&
           binding == other.binding &&
-          value == other.value;
+          value == other.value &&
+          index == other.index;
 
   @override
-  int get hashCode => action.hashCode ^ binding.hashCode ^ value.hashCode;
+  int get hashCode => Object.hash(action, binding, value, index);
 
   @override
   String toString() =>
@@ -295,7 +214,7 @@ class StateActionDefinition extends ActionDefinition {
 @immutable
 class NavigationActionDefinition extends ActionDefinition {
   /// The navigation operation: 'push', 'replace', 'pop', 'popToRoot',
-  /// 'pushAndClear', 'setIndex'
+  /// 'pushAndClear', 'setIndex', 'openApp', 'exitApp', 'openUrl'
   final String action;
 
   /// The target route path
@@ -304,14 +223,26 @@ class NavigationActionDefinition extends ActionDefinition {
   /// Additional navigation parameters
   final Map<String, dynamic>? params;
 
-  /// The index for setIndex navigation action
-  final int? index;
+  /// The index for setIndex navigation action: an int, or a binding to one
+  final dynamic index;
+
+  /// The absolute URL `openUrl` opens
+  final String? url;
+
+  /// Where `openUrl` opens it: 'new' or 'same'
+  final String? target;
+
+  /// The `RouteTransition` this navigation is made with (16 §16.3)
+  final Map<String, dynamic>? transition;
 
   const NavigationActionDefinition({
     required this.action,
     this.route,
     this.params,
     this.index,
+    this.url,
+    this.target,
+    this.transition,
   });
 
   @override
@@ -325,7 +256,12 @@ class NavigationActionDefinition extends ActionDefinition {
       params: json['params'] != null
           ? Map<String, dynamic>.from(json['params'] as Map)
           : null,
-      index: json['index'] as int?,
+      index: json['index'],
+      url: json['url'] as String?,
+      target: json['target'] as String?,
+      transition: json['transition'] != null
+          ? Map<String, dynamic>.from(json['transition'] as Map)
+          : null,
     );
   }
 
@@ -337,6 +273,9 @@ class NavigationActionDefinition extends ActionDefinition {
       if (route != null) 'route': route,
       if (params != null) 'params': params,
       if (index != null) 'index': index,
+      if (url != null) 'url': url,
+      if (target != null) 'target': target,
+      if (transition != null) 'transition': transition,
     };
   }
 
@@ -348,7 +287,10 @@ class NavigationActionDefinition extends ActionDefinition {
         'action': action,
         if (route != null) 'route': route!,
         if (params != null) 'params': params!,
-        if (index != null) 'index': index!,
+        if (index != null) 'index': index,
+        if (url != null) 'url': url!,
+        if (target != null) 'target': target!,
+        if (transition != null) 'transition': transition!,
       },
     );
   }
@@ -361,11 +303,14 @@ class NavigationActionDefinition extends ActionDefinition {
           action == other.action &&
           route == other.route &&
           index == other.index &&
+          url == other.url &&
+          target == other.target &&
+          _mapsEqual(transition, other.transition) &&
           _mapsEqual(params, other.params);
 
   @override
   int get hashCode =>
-      action.hashCode ^ route.hashCode ^ params.hashCode ^ index.hashCode;
+      Object.hash(action, route, params?.length, index, url, target);
 
   @override
   String toString() =>
@@ -580,6 +525,27 @@ class ResourceActionDefinition extends ActionDefinition {
   /// Optional permission scope for this resource action
   final String? scope;
 
+  /// Whether the subscription ends with the page that made it
+  final bool? autoUnsubscribe;
+
+  /// Action to execute when the subscription fails
+  final ActionDefinition? onSubscriptionError;
+
+  /// Action to execute on success
+  final ActionDefinition? onSuccess;
+
+  /// Action to execute on failure
+  final ActionDefinition? onError;
+
+  /// Id a `cancel` action targets; the type when null.
+  final String? id;
+
+  /// Whether a `cancel` action may end it.
+  final bool? cancellable;
+
+  /// Action to execute when it is cancelled.
+  final ActionDefinition? onCancel;
+
   const ResourceActionDefinition({
     required this.action,
     required this.uri,
@@ -589,6 +555,13 @@ class ResourceActionDefinition extends ActionDefinition {
     this.data,
     this.bindResult,
     this.scope,
+    this.autoUnsubscribe,
+    this.onSubscriptionError,
+    this.onSuccess,
+    this.onError,
+    this.id,
+    this.cancellable,
+    this.onCancel,
   });
 
   @override
@@ -605,6 +578,21 @@ class ResourceActionDefinition extends ActionDefinition {
       data: json['data'],
       bindResult: json['bindResult'] as String?,
       scope: json['scope'] as String?,
+      autoUnsubscribe: json['autoUnsubscribe'] as bool?,
+      onSubscriptionError: json['onSubscriptionError'] != null
+          ? ActionDefinition.fromJson(json['onSubscriptionError'] as Map<String, dynamic>)
+          : null,
+      onSuccess: json['onSuccess'] != null
+          ? ActionDefinition.fromJson(json['onSuccess'] as Map<String, dynamic>)
+          : null,
+      onError: json['onError'] != null
+          ? ActionDefinition.fromJson(json['onError'] as Map<String, dynamic>)
+          : null,
+      id: json['id'] as String?,
+      cancellable: json['cancellable'] as bool?,
+      onCancel: json['onCancel'] != null
+          ? ActionDefinition.fromJson(json['onCancel'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -620,6 +608,14 @@ class ResourceActionDefinition extends ActionDefinition {
       if (data != null) 'data': data,
       if (bindResult != null) 'bindResult': bindResult,
       if (scope != null) 'scope': scope,
+      if (autoUnsubscribe != null) 'autoUnsubscribe': autoUnsubscribe,
+      if (onSubscriptionError != null)
+        'onSubscriptionError': onSubscriptionError!.toJson(),
+      if (onSuccess != null) 'onSuccess': onSuccess!.toJson(),
+      if (onError != null) 'onError': onError!.toJson(),
+      if (id != null) 'id': id,
+      if (cancellable != null) 'cancellable': cancellable,
+      if (onCancel != null) 'onCancel': onCancel!.toJson(),
     };
   }
 
@@ -636,6 +632,14 @@ class ResourceActionDefinition extends ActionDefinition {
         if (data != null) 'data': data,
         if (bindResult != null) 'bindResult': bindResult!,
         if (scope != null) 'scope': scope!,
+        if (autoUnsubscribe != null) 'autoUnsubscribe': autoUnsubscribe!,
+        if (onSubscriptionError != null)
+          'onSubscriptionError': onSubscriptionError!.toJson(),
+        if (onSuccess != null) 'onSuccess': onSuccess!.toJson(),
+        if (onError != null) 'onError': onError!.toJson(),
+        if (id != null) 'id': id!,
+        if (cancellable != null) 'cancellable': cancellable!,
+        if (onCancel != null) 'onCancel': onCancel!.toJson(),
       },
     );
   }
@@ -652,7 +656,14 @@ class ResourceActionDefinition extends ActionDefinition {
           target == other.target &&
           data == other.data &&
           bindResult == other.bindResult &&
-          scope == other.scope;
+          scope == other.scope &&
+          autoUnsubscribe == other.autoUnsubscribe &&
+          onSubscriptionError == other.onSubscriptionError &&
+          onSuccess == other.onSuccess &&
+          onError == other.onError &&
+          id == other.id &&
+          cancellable == other.cancellable &&
+          onCancel == other.onCancel;
 
   @override
   int get hashCode =>
@@ -663,7 +674,8 @@ class ResourceActionDefinition extends ActionDefinition {
       target.hashCode ^
       data.hashCode ^
       bindResult.hashCode ^
-      scope.hashCode;
+      scope.hashCode ^
+      autoUnsubscribe.hashCode;
 
   @override
   String toString() =>
@@ -678,7 +690,8 @@ class ResourceActionDefinition extends ActionDefinition {
 /// Action that shows a dialog or bottom sheet
 @immutable
 class DialogActionDefinition extends ActionDefinition {
-  /// The dialog variant: 'alert', 'simple', 'custom', 'bottomSheet'
+  /// The dialog widget: 'alertDialog', 'simpleDialog', 'customDialog',
+  /// 'bottomSheet', 'snackBar', or a short form of one ('alert')
   final String dialogType;
 
   /// The dialog title
@@ -696,6 +709,12 @@ class DialogActionDefinition extends ActionDefinition {
   /// The child widget definition for custom dialogs and bottom sheets
   final WidgetDefinition? child;
 
+  /// Every other property the dialog widget declares, as written
+  final Map<String, dynamic>? properties;
+
+  /// Action to execute when the dialog ends with nothing chosen
+  final ActionDefinition? onDismiss;
+
   const DialogActionDefinition({
     required this.dialogType,
     this.title,
@@ -703,6 +722,8 @@ class DialogActionDefinition extends ActionDefinition {
     this.dismissible,
     this.actions,
     this.child,
+    this.properties,
+    this.onDismiss,
   });
 
   @override
@@ -718,13 +739,32 @@ class DialogActionDefinition extends ActionDefinition {
     final dialogMap = json['dialog'] as Map<String, dynamic>?;
     final source = dialogMap ?? json;
 
+    // What the typed fields do not hold — `content` that is a widget, `width`,
+    // `onClose` — is kept as it was written.
+    final rest = <String, dynamic>{
+      for (final entry in source.entries)
+        if (!const {
+          'type',
+          'dialogType',
+          'title',
+          'dismissible',
+          'actions',
+          'child',
+          'body',
+          'onDismiss',
+        }.contains(entry.key))
+          if (entry.key != 'content' || entry.value is! String)
+            entry.key: entry.value,
+    };
+
     return DialogActionDefinition(
       dialogType: (dialogMap != null
               ? source['type'] as String?
               : source['dialogType'] as String?) ??
           'alert',
       title: source['title'] as String?,
-      content: source['content'] as String?,
+      content:
+          source['content'] is String ? source['content'] as String : null,
       dismissible: source['dismissible'] as bool?,
       actions: source['actions'] != null
           ? (source['actions'] as List)
@@ -738,6 +778,10 @@ class DialogActionDefinition extends ActionDefinition {
               ? WidgetDefinition.fromJson(
                   source['body'] as Map<String, dynamic>)
               : null,
+      properties: rest.isEmpty ? null : rest,
+      onDismiss: json['onDismiss'] != null
+          ? ActionDefinition.fromJson(json['onDismiss'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -753,7 +797,9 @@ class DialogActionDefinition extends ActionDefinition {
         if (actions != null)
           'actions': actions!.map((a) => a.toJson()).toList(),
         if (child != null) 'child': child!.toJson(),
+        ...?properties,
       },
+      if (onDismiss != null) 'onDismiss': onDismiss!.toJson(),
     };
   }
 
@@ -769,6 +815,8 @@ class DialogActionDefinition extends ActionDefinition {
         if (actions != null)
           'actions': actions!.map((a) => a.toJson()).toList(),
         if (child != null) 'child': child!.toJson(),
+        ...?properties,
+        if (onDismiss != null) 'onDismiss': onDismiss!.toJson(),
       },
     );
   }
@@ -783,7 +831,9 @@ class DialogActionDefinition extends ActionDefinition {
           content == other.content &&
           dismissible == other.dismissible &&
           _dialogButtonListsEqual(actions, other.actions) &&
-          child == other.child;
+          child == other.child &&
+          onDismiss == other.onDismiss &&
+          jsonEquals(properties, other.properties);
 
   @override
   int get hashCode =>
@@ -810,7 +860,8 @@ class DialogButton {
   /// The button label text
   final String label;
 
-  /// The action to perform: "close" string or ActionDefinition JSON map
+  /// The action to perform: "close" string or ActionDefinition JSON map.
+  /// Written as `onTap`; `action` is an older name of it.
   final dynamic action;
 
   /// Whether this is the primary (emphasized) button
@@ -826,7 +877,7 @@ class DialogButton {
   factory DialogButton.fromJson(Map<String, dynamic> json) {
     return DialogButton(
       label: json['label'] as String? ?? '',
-      action: json['action'],
+      action: json['onTap'] ?? json['action'],
       primary: json['primary'] as bool?,
     );
   }
@@ -836,7 +887,7 @@ class DialogButton {
     return {
       'label': label,
       if (action != null)
-        'action': action is ActionDefinition
+        'onTap': action is ActionDefinition
             ? (action as ActionDefinition).toJson()
             : action,
       if (primary != null) 'primary': primary,
@@ -853,15 +904,56 @@ class DialogButton {
 }
 
 // ---------------------------------------------------------------------------
+// GroupActionDefinition
+// ---------------------------------------------------------------------------
+
+/// A group of actions: `batch`, `parallel` or `sequence`. A `cancel` ends it
+/// with what is under way in it (04 §4.15).
+@immutable
+abstract class GroupActionDefinition extends ActionDefinition {
+  const GroupActionDefinition({
+    required this.actions,
+    this.id,
+    this.cancellable,
+    this.onCancel,
+  });
+
+  /// The actions of the group.
+  final List<ActionDefinition> actions;
+
+  /// Id a `cancel` action targets; the type when null.
+  final String? id;
+
+  /// Whether a `cancel` action may end it.
+  final bool? cancellable;
+
+  /// Action to execute when it is cancelled.
+  final ActionDefinition? onCancel;
+
+  static ActionDefinition? _onCancelIn(Map<String, dynamic> json) =>
+      json['onCancel'] != null
+          ? ActionDefinition.fromJson(json['onCancel'] as Map<String, dynamic>)
+          : null;
+
+  Map<String, dynamic> get _cancellation => {
+        if (id != null) 'id': id,
+        if (cancellable != null) 'cancellable': cancellable,
+        if (onCancel != null) 'onCancel': onCancel!.toJson(),
+      };
+
+  bool _isCancelledAs(GroupActionDefinition other) =>
+      id == other.id &&
+      cancellable == other.cancellable &&
+      onCancel == other.onCancel;
+}
+
+// ---------------------------------------------------------------------------
 // BatchActionDefinition
 // ---------------------------------------------------------------------------
 
 /// Action that executes multiple actions sequentially (legacy batch)
 @immutable
-class BatchActionDefinition extends ActionDefinition {
-  /// The list of actions to execute
-  final List<ActionDefinition> actions;
-
+class BatchActionDefinition extends GroupActionDefinition {
   /// Whether to execute actions sequentially (true) or in parallel (false)
   final bool sequential;
 
@@ -869,9 +961,12 @@ class BatchActionDefinition extends ActionDefinition {
   final bool stopOnError;
 
   const BatchActionDefinition({
-    required this.actions,
+    required super.actions,
     this.sequential = true,
     this.stopOnError = false,
+    super.id,
+    super.cancellable,
+    super.onCancel,
   });
 
   @override
@@ -887,6 +982,9 @@ class BatchActionDefinition extends ActionDefinition {
           : const [],
       sequential: json['sequential'] as bool? ?? true,
       stopOnError: json['stopOnError'] as bool? ?? false,
+      id: json['id'] as String?,
+      cancellable: json['cancellable'] as bool?,
+      onCancel: GroupActionDefinition._onCancelIn(json),
     );
   }
 
@@ -897,6 +995,7 @@ class BatchActionDefinition extends ActionDefinition {
       'actions': actions.map((a) => a.toJson()).toList(),
       if (!sequential) 'sequential': sequential,
       if (stopOnError) 'stopOnError': stopOnError,
+      ..._cancellation,
     };
   }
 
@@ -905,6 +1004,11 @@ class BatchActionDefinition extends ActionDefinition {
     return ActionConfig(
       type: type,
       actions: actions.map((a) => a.toConfig()).toList(),
+      parameters: {
+        if (!sequential) 'sequential': sequential,
+        if (stopOnError) 'stopOnError': stopOnError,
+        ..._cancellation,
+      },
     );
   }
 
@@ -915,10 +1019,12 @@ class BatchActionDefinition extends ActionDefinition {
           runtimeType == other.runtimeType &&
           sequential == other.sequential &&
           stopOnError == other.stopOnError &&
+          _isCancelledAs(other) &&
           _actionListsEqual(actions, other.actions);
 
   @override
-  int get hashCode => Object.hash(actions.hashCode, sequential, stopOnError);
+  int get hashCode => Object.hash(
+      actions.hashCode, sequential, stopOnError, id, cancellable, onCancel);
 
   @override
   String toString() =>
@@ -1103,10 +1209,7 @@ class NotificationActionDefinition extends ActionDefinition {
 
 /// Action that executes multiple actions in parallel
 @immutable
-class ParallelActionDefinition extends ActionDefinition {
-  /// The list of actions to execute concurrently
-  final List<ActionDefinition> actions;
-
+class ParallelActionDefinition extends GroupActionDefinition {
   /// Action to execute when all parallel actions complete
   final ActionDefinition? onAllComplete;
 
@@ -1114,9 +1217,12 @@ class ParallelActionDefinition extends ActionDefinition {
   final ActionDefinition? onAnyError;
 
   const ParallelActionDefinition({
-    required this.actions,
+    required super.actions,
     this.onAllComplete,
     this.onAnyError,
+    super.id,
+    super.cancellable,
+    super.onCancel,
   });
 
   @override
@@ -1138,6 +1244,9 @@ class ParallelActionDefinition extends ActionDefinition {
           ? ActionDefinition.fromJson(
               json['onAnyError'] as Map<String, dynamic>)
           : null,
+      id: json['id'] as String?,
+      cancellable: json['cancellable'] as bool?,
+      onCancel: GroupActionDefinition._onCancelIn(json),
     );
   }
 
@@ -1148,6 +1257,7 @@ class ParallelActionDefinition extends ActionDefinition {
       'actions': actions.map((a) => a.toJson()).toList(),
       if (onAllComplete != null) 'onAllComplete': onAllComplete!.toJson(),
       if (onAnyError != null) 'onAnyError': onAnyError!.toJson(),
+      ..._cancellation,
     };
   }
 
@@ -1156,6 +1266,11 @@ class ParallelActionDefinition extends ActionDefinition {
     return ActionConfig(
       type: type,
       actions: actions.map((a) => a.toConfig()).toList(),
+      parameters: {
+        if (onAllComplete != null) 'onAllComplete': onAllComplete!.toJson(),
+        if (onAnyError != null) 'onAnyError': onAnyError!.toJson(),
+        ..._cancellation,
+      },
     );
   }
 
@@ -1166,10 +1281,12 @@ class ParallelActionDefinition extends ActionDefinition {
           runtimeType == other.runtimeType &&
           onAllComplete == other.onAllComplete &&
           onAnyError == other.onAnyError &&
+          _isCancelledAs(other) &&
           _actionListsEqual(actions, other.actions);
 
   @override
-  int get hashCode => Object.hash(actions.hashCode, onAllComplete, onAnyError);
+  int get hashCode => Object.hash(
+      actions.hashCode, onAllComplete, onAnyError, id, cancellable, onCancel);
 
   @override
   String toString() =>
@@ -1182,10 +1299,7 @@ class ParallelActionDefinition extends ActionDefinition {
 
 /// Action that executes multiple actions sequentially with ordering guarantees
 @immutable
-class SequenceActionDefinition extends ActionDefinition {
-  /// The ordered list of actions to execute sequentially
-  final List<ActionDefinition> actions;
-
+class SequenceActionDefinition extends GroupActionDefinition {
   /// Whether to stop execution on first error (Spec default: true)
   final bool stopOnError;
 
@@ -1193,9 +1307,12 @@ class SequenceActionDefinition extends ActionDefinition {
   final ActionDefinition? onComplete;
 
   const SequenceActionDefinition({
-    required this.actions,
+    required super.actions,
     this.stopOnError = true,
     this.onComplete,
+    super.id,
+    super.cancellable,
+    super.onCancel,
   });
 
   @override
@@ -1214,6 +1331,9 @@ class SequenceActionDefinition extends ActionDefinition {
           ? ActionDefinition.fromJson(
               json['onComplete'] as Map<String, dynamic>)
           : null,
+      id: json['id'] as String?,
+      cancellable: json['cancellable'] as bool?,
+      onCancel: GroupActionDefinition._onCancelIn(json),
     );
   }
 
@@ -1224,6 +1344,7 @@ class SequenceActionDefinition extends ActionDefinition {
       'actions': actions.map((a) => a.toJson()).toList(),
       if (!stopOnError) 'stopOnError': false,
       if (onComplete != null) 'onComplete': onComplete!.toJson(),
+      ..._cancellation,
     };
   }
 
@@ -1232,6 +1353,11 @@ class SequenceActionDefinition extends ActionDefinition {
     return ActionConfig(
       type: type,
       actions: actions.map((a) => a.toConfig()).toList(),
+      parameters: {
+        if (!stopOnError) 'stopOnError': false,
+        if (onComplete != null) 'onComplete': onComplete!.toJson(),
+        ..._cancellation,
+      },
     );
   }
 
@@ -1242,10 +1368,12 @@ class SequenceActionDefinition extends ActionDefinition {
           runtimeType == other.runtimeType &&
           stopOnError == other.stopOnError &&
           onComplete == other.onComplete &&
+          _isCancelledAs(other) &&
           _actionListsEqual(actions, other.actions);
 
   @override
-  int get hashCode => Object.hash(actions.hashCode, stopOnError, onComplete);
+  int get hashCode => Object.hash(
+      actions.hashCode, stopOnError, onComplete, id, cancellable, onCancel);
 
   @override
   String toString() =>
@@ -1282,6 +1410,15 @@ class ClientActionDefinition extends ActionDefinition {
   /// Whether to require user confirmation before executing (v1.1)
   final bool? requireConfirmation;
 
+  /// Id a `cancel` action targets; the type when null.
+  final String? id;
+
+  /// Whether a `cancel` action may end it.
+  final bool? cancellable;
+
+  /// Action to execute when it is cancelled.
+  final ActionDefinition? onCancel;
+
   const ClientActionDefinition({
     required this.action,
     this.params,
@@ -1289,6 +1426,9 @@ class ClientActionDefinition extends ActionDefinition {
     this.onError,
     this.confirmMessage,
     this.requireConfirmation,
+    this.id,
+    this.cancellable,
+    this.onCancel,
   });
 
   @override
@@ -1296,11 +1436,28 @@ class ClientActionDefinition extends ActionDefinition {
 
   /// Create a [ClientActionDefinition] from JSON
   factory ClientActionDefinition.fromJson(Map<String, dynamic> json) {
+    // Parameters are written under `params` or beside the type; what stands
+    // beside the type counts over the other.
+    final params = <String, dynamic>{
+      if (json['params'] is Map)
+        ...Map<String, dynamic>.from(json['params'] as Map),
+      for (final entry in json.entries)
+        if (!const {
+          'type',
+          'params',
+          'onSuccess',
+          'onError',
+          'confirmMessage',
+          'requireConfirmation',
+          'id',
+          'cancellable',
+          'onCancel',
+        }.contains(entry.key))
+          entry.key: entry.value,
+    };
     return ClientActionDefinition(
       action: json['type'] as String? ?? '',
-      params: json['params'] != null
-          ? Map<String, dynamic>.from(json['params'] as Map)
-          : null,
+      params: params.isEmpty && json['params'] == null ? null : params,
       onSuccess: json['onSuccess'] != null
           ? ActionDefinition.fromJson(json['onSuccess'] as Map<String, dynamic>)
           : null,
@@ -1309,6 +1466,11 @@ class ClientActionDefinition extends ActionDefinition {
           : null,
       confirmMessage: json['confirmMessage'] as String?,
       requireConfirmation: json['requireConfirmation'] as bool?,
+      id: json['id'] as String?,
+      cancellable: json['cancellable'] as bool?,
+      onCancel: json['onCancel'] != null
+          ? ActionDefinition.fromJson(json['onCancel'] as Map<String, dynamic>)
+          : null,
     );
   }
 
@@ -1322,6 +1484,9 @@ class ClientActionDefinition extends ActionDefinition {
       if (confirmMessage != null) 'confirmMessage': confirmMessage,
       if (requireConfirmation != null)
         'requireConfirmation': requireConfirmation,
+      if (id != null) 'id': id,
+      if (cancellable != null) 'cancellable': cancellable,
+      if (onCancel != null) 'onCancel': onCancel!.toJson(),
     };
   }
 
@@ -1336,6 +1501,9 @@ class ClientActionDefinition extends ActionDefinition {
         if (confirmMessage != null) 'confirmMessage': confirmMessage!,
         if (requireConfirmation != null)
           'requireConfirmation': requireConfirmation!,
+        if (id != null) 'id': id!,
+        if (cancellable != null) 'cancellable': cancellable!,
+        if (onCancel != null) 'onCancel': onCancel!.toJson(),
       },
     );
   }
@@ -1350,7 +1518,10 @@ class ClientActionDefinition extends ActionDefinition {
           onSuccess == other.onSuccess &&
           onError == other.onError &&
           confirmMessage == other.confirmMessage &&
-          requireConfirmation == other.requireConfirmation;
+          requireConfirmation == other.requireConfirmation &&
+          id == other.id &&
+          cancellable == other.cancellable &&
+          onCancel == other.onCancel;
 
   @override
   int get hashCode =>
@@ -1385,58 +1556,80 @@ class ChannelActionDefinition extends ActionDefinition {
   /// The channel name (key in the page's `channels` map)
   final String channel;
 
-  /// Data to send (for 'send' action)
+  /// What `send` sends: any JSON value or a binding.
   final dynamic data;
+
+  /// Id a `cancel` action targets to stop the run this action starts.
+  final String? id;
+
+  /// The callbacks of the run this action starts (08 §8.6.4). Each holds an
+  /// action, or a list of actions, as the document writes it.
+  final Object? onMessage;
+  final Object? onConnect;
+  final Object? onDisconnect;
+  final Object? onError;
 
   const ChannelActionDefinition({
     required this.action,
     required this.channel,
     this.data,
+    this.id,
+    this.onMessage,
+    this.onConnect,
+    this.onDisconnect,
+    this.onError,
   });
 
   @override
-  String get type => 'channel.$action';
+  String get type => 'channel';
 
   /// Create a [ChannelActionDefinition] from JSON
+  ///
+  /// The operation is read from `action`, bare or with the `channel.` prefix,
+  /// or from a `channel.<operation>` type. The payload is `payload`, and
+  /// `data` is read as the same.
   factory ChannelActionDefinition.fromJson(Map<String, dynamic> json) {
-    final rawType = json['type'] as String? ?? 'channel.start';
+    final type = json['type'] as String? ?? 'channel';
+    final operation =
+        type == 'channel' ? json['action'] as String? ?? 'start' : type;
     return ChannelActionDefinition(
-      action: rawType.replaceFirst('channel.', ''),
+      action: operation.replaceFirst('channel.', ''),
       channel: json['channel'] as String? ?? '',
-      data: json['data'],
+      data: json.containsKey('data') ? json['data'] : json['payload'],
+      id: json['id'] as String?,
+      onMessage: json['onMessage'],
+      onConnect: json['onConnect'],
+      onDisconnect: json['onDisconnect'],
+      onError: json['onError'],
     );
   }
 
-  @override
-  Map<String, dynamic> toJson() {
-    return {
-      'type': 'channel.$action',
-      'channel': channel,
-      if (data != null) 'data': data,
-    };
-  }
-
-  @override
-  ActionConfig toConfig() {
-    return ActionConfig(
-      type: 'channel.$action',
-      parameters: {
+  Map<String, dynamic> get _parameters => {
+        'action': action,
         'channel': channel,
         if (data != null) 'data': data,
-      },
-    );
-  }
+        if (id != null) 'id': id,
+        if (onMessage != null) 'onMessage': onMessage,
+        if (onConnect != null) 'onConnect': onConnect,
+        if (onDisconnect != null) 'onDisconnect': onDisconnect,
+        if (onError != null) 'onError': onError,
+      };
+
+  @override
+  Map<String, dynamic> toJson() => {'type': type, ..._parameters};
+
+  @override
+  ActionConfig toConfig() => ActionConfig(type: type, parameters: _parameters);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ChannelActionDefinition &&
           runtimeType == other.runtimeType &&
-          action == other.action &&
-          channel == other.channel;
+          jsonEquals(_parameters, other._parameters);
 
   @override
-  int get hashCode => action.hashCode ^ channel.hashCode;
+  int get hashCode => Object.hash(action, channel, id);
 
   @override
   String toString() =>
@@ -1586,7 +1779,8 @@ class NotificationAction {
   /// The button label text
   final String label;
 
-  /// Action to execute on click
+  /// Action to execute on a tap. Written as `onTap`; `click` is an older
+  /// name of it.
   final ActionDefinition? click;
 
   const NotificationAction({
@@ -1597,8 +1791,9 @@ class NotificationAction {
   factory NotificationAction.fromJson(Map<String, dynamic> json) {
     return NotificationAction(
       label: json['label'] as String? ?? '',
-      click: json['click'] != null
-          ? ActionDefinition.fromJson(json['click'] as Map<String, dynamic>)
+      click: (json['onTap'] ?? json['click']) != null
+          ? ActionDefinition.fromJson(
+              (json['onTap'] ?? json['click']) as Map<String, dynamic>)
           : null,
     );
   }
@@ -1606,7 +1801,7 @@ class NotificationAction {
   Map<String, dynamic> toJson() {
     return {
       'label': label,
-      if (click != null) 'click': click!.toJson(),
+      if (click != null) 'onTap': click!.toJson(),
     };
   }
 
@@ -1628,23 +1823,57 @@ class NotificationAction {
 /// Action that controls animations
 @immutable
 class AnimationActionDefinition extends ActionDefinition {
-  /// The animation action: 'play', 'reverse', 'pause', 'resume', 'reset', 'stop'
-  final String action;
+  /// Command to an animation the target declares itself: 'play', 'reverse',
+  /// 'pause', 'resume', 'reset', 'stop'. Null where the action says what to
+  /// animate.
+  final String? action;
 
-  /// Target animation ID
+  /// Id of the widget to animate
   final String target;
+
+  /// Property to animate, such as `opacity`
+  final String? property;
+
+  /// Ready-made animation, such as `fadeIn`
+  final String? animation;
+
+  /// Starting value; the current one when omitted
+  final dynamic from;
+
+  /// Ending value
+  final dynamic to;
 
   /// Animation duration in milliseconds
   final int? duration;
 
-  /// Animation curve name
-  final String? curve;
+  /// `AnimationCurve` name, or a cubic object
+  final dynamic curve;
+
+  /// Milliseconds before it starts
+  final int? delay;
+
+  /// How many times it runs in all, or 'infinite'
+  final dynamic repeat;
+
+  /// Whether every second run goes back
+  final bool? reverse;
+
+  /// Action to execute when the animation ends
+  final ActionDefinition? onComplete;
 
   const AnimationActionDefinition({
-    required this.action,
+    this.action,
     required this.target,
+    this.property,
+    this.animation,
+    this.from,
+    this.to,
     this.duration,
     this.curve,
+    this.delay,
+    this.repeat,
+    this.reverse,
+    this.onComplete,
   });
 
   @override
@@ -1652,53 +1881,57 @@ class AnimationActionDefinition extends ActionDefinition {
 
   factory AnimationActionDefinition.fromJson(Map<String, dynamic> json) {
     return AnimationActionDefinition(
-      action: json['action'] as String? ?? 'play',
+      action: json['action'] as String?,
       target: json['target'] as String? ?? '',
+      property: json['property'] as String?,
+      animation: json['animation'] as String?,
+      from: json['from'],
+      to: json['to'],
       duration: json['duration'] as int?,
-      curve: json['curve'] as String?,
+      curve: json['curve'],
+      delay: json['delay'] as int?,
+      repeat: json['repeat'],
+      reverse: json['reverse'] as bool?,
+      onComplete: json['onComplete'] != null
+          ? ActionDefinition.fromJson(json['onComplete'] as Map<String, dynamic>)
+          : null,
     );
   }
 
-  @override
-  Map<String, dynamic> toJson() {
-    return {
-      'type': type,
-      'action': action,
-      'target': target,
-      if (duration != null) 'duration': duration,
-      if (curve != null) 'curve': curve,
-    };
-  }
-
-  @override
-  ActionConfig toConfig() {
-    return ActionConfig(
-      type: type,
-      parameters: {
-        'action': action,
+  Map<String, dynamic> get _fields => {
+        if (action != null) 'action': action,
         'target': target,
-        if (duration != null) 'duration': duration!,
-        if (curve != null) 'curve': curve!,
-      },
-    );
-  }
+        if (property != null) 'property': property,
+        if (animation != null) 'animation': animation,
+        if (from != null) 'from': from,
+        if (to != null) 'to': to,
+        if (duration != null) 'duration': duration,
+        if (curve != null) 'curve': curve,
+        if (delay != null) 'delay': delay,
+        if (repeat != null) 'repeat': repeat,
+        if (reverse != null) 'reverse': reverse,
+        if (onComplete != null) 'onComplete': onComplete!.toJson(),
+      };
+
+  @override
+  Map<String, dynamic> toJson() => {'type': type, ..._fields};
+
+  @override
+  ActionConfig toConfig() => ActionConfig(type: type, parameters: _fields);
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AnimationActionDefinition &&
-          action == other.action &&
-          target == other.target &&
-          duration == other.duration &&
-          curve == other.curve;
+          jsonEquals(toJson(), other.toJson());
 
   @override
-  int get hashCode =>
-      action.hashCode ^ target.hashCode ^ duration.hashCode ^ curve.hashCode;
+  int get hashCode => Object.hash(target, action, property, animation);
 
   @override
   String toString() =>
-      'AnimationActionDefinition(action: $action, target: $target)';
+      'AnimationActionDefinition(target: $target, action: $action, '
+      'property: $property, animation: $animation)';
 }
 
 // ---------------------------------------------------------------------------
@@ -1764,24 +1997,33 @@ class PermissionRevokeActionDefinition extends ActionDefinition {
   /// The permission types to revoke (e.g., ['file.read', 'http'])
   final List<String> permissions;
 
+  /// Action to execute once they are revoked
+  final ActionDefinition? onComplete;
+
   const PermissionRevokeActionDefinition({
     required this.permissions,
+    this.onComplete,
   });
 
   @override
-  String get type => 'permission.revoke';
+  String get type => 'permission';
 
   factory PermissionRevokeActionDefinition.fromJson(Map<String, dynamic> json) {
     // Support both singular 'permission' (old) and plural 'permissions' (design doc)
     final permissions = json['permissions'];
+    final onComplete = json['onComplete'] != null
+          ? ActionDefinition.fromJson(json['onComplete'] as Map<String, dynamic>)
+          : null;
     if (permissions is List) {
       return PermissionRevokeActionDefinition(
         permissions: permissions.cast<String>(),
+        onComplete: onComplete,
       );
     }
     final permission = json['permission'] as String?;
     return PermissionRevokeActionDefinition(
       permissions: permission != null ? [permission] : [],
+      onComplete: onComplete,
     );
   }
 
@@ -1789,7 +2031,9 @@ class PermissionRevokeActionDefinition extends ActionDefinition {
   Map<String, dynamic> toJson() {
     return {
       'type': type,
+      'action': 'revoke',
       'permissions': permissions,
+      if (onComplete != null) 'onComplete': onComplete!.toJson(),
     };
   }
 
@@ -1798,7 +2042,9 @@ class PermissionRevokeActionDefinition extends ActionDefinition {
     return ActionConfig(
       type: type,
       parameters: {
+        'action': 'revoke',
         'permissions': permissions,
+        if (onComplete != null) 'onComplete': onComplete!.toJson(),
       },
     );
   }
@@ -1807,6 +2053,7 @@ class PermissionRevokeActionDefinition extends ActionDefinition {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is PermissionRevokeActionDefinition &&
+          onComplete == other.onComplete &&
           _listStrEquals(permissions, other.permissions);
 
   @override
@@ -1823,6 +2070,52 @@ class PermissionRevokeActionDefinition extends ActionDefinition {
     }
     return true;
   }
+}
+
+// ---------------------------------------------------------------------------
+// PlainActionDefinition
+// ---------------------------------------------------------------------------
+
+/// An action of the language with no class of its own — `sound.play`,
+/// `media.seek`, `submit`, `event`, `payment` — held as it is written.
+@immutable
+class PlainActionDefinition extends ActionDefinition {
+  @override
+  final String type;
+
+  /// Every field beside the type, as written
+  final Map<String, dynamic> parameters;
+
+  const PlainActionDefinition({
+    required this.type,
+    this.parameters = const {},
+  });
+
+  factory PlainActionDefinition.fromJson(Map<String, dynamic> json) {
+    return PlainActionDefinition(
+      type: json['type'] as String,
+      parameters: {...json}..remove('type'),
+    );
+  }
+
+  @override
+  Map<String, dynamic> toJson() => {'type': type, ...parameters};
+
+  @override
+  ActionConfig toConfig() =>
+      ActionConfig(type: type, parameters: {...parameters});
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlainActionDefinition && jsonEquals(toJson(), other.toJson());
+
+  @override
+  int get hashCode => Object.hash(type, parameters.length);
+
+  @override
+  String toString() =>
+      'PlainActionDefinition(type: $type, parameters: $parameters)';
 }
 
 // ---------------------------------------------------------------------------

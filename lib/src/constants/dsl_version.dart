@@ -5,7 +5,7 @@
 class MCPUIDSLVersion {
   /// Highest DSL version this package implements (2-part `major.minor`).
   /// It is the level a runtime reports for itself (`{{runtime.version}}`).
-  static const String current = '1.4';
+  static const String current = '1.5';
 
   /// Oldest DSL version a document may declare, and the version an omitted
   /// or unrecognised stamp resolves to (spec §1.7.1). A document is judged by
@@ -16,7 +16,14 @@ class MCPUIDSLVersion {
 
   /// Every DSL version a document may declare (2-part `major.minor`). Each
   /// version contains the ones before it, so [current] implements them all.
-  static const List<String> supported = ['1.0', '1.1', '1.2', '1.3', '1.4'];
+  static const List<String> supported = [
+    '1.0',
+    '1.1',
+    '1.2',
+    '1.3',
+    '1.4',
+    '1.5',
+  ];
 
   /// What each DSL version introduced.
   static const Map<String, String> changelog = {
@@ -32,6 +39,10 @@ class MCPUIDSLVersion {
         'multi-origin composition (`view`, ambient origin), navigation '
         '`openUrl`, qrCode / barcode / pdfViewer, and a Color primitive that '
         'is checked wherever a color is taken.',
+    '1.5': 'The contract between a runtime and its host: outside operations, '
+        'windows and words are the host\'s, permissions are a vocabulary the '
+        'runtime parses and a standard policy the host applies. The document '
+        'format is the 1.4 format.',
   };
 
   /// Whether [version] is a DSL version a document may declare. Accepts both
@@ -57,6 +68,19 @@ class MCPUIDSLVersion {
     if (supported.contains(normalized)) return normalized;
     if (_isLaterMinor(normalized)) return current;
     return minimum;
+  }
+
+  /// Whether the version a document declares, resolved by [resolve], is
+  /// [version] or later. A host or a runtime that behaves differently from
+  /// one version on decides by this, so a document written against an
+  /// earlier version keeps the behaviour it was written for (spec §1.7.5).
+  static bool isAtLeast(Object? declared, String version) {
+    List<int> parts(String v) =>
+        _normalize(v).split('.').map((p) => int.tryParse(p) ?? 0).toList();
+    final have = parts(resolve(declared));
+    final want = parts(version);
+    if (have[0] != want[0]) return have[0] > want[0];
+    return have[1] >= want[1];
   }
 
   static bool _isLaterMinor(String normalized) {

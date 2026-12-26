@@ -2,6 +2,7 @@ import '../constants/action_types.dart';
 import '../constants/dsl_version.dart';
 import '../constants/widget_types.dart';
 import '../exceptions/validation_exception.dart';
+import '../permissions/permissions_config.dart';
 
 /// Validates that JSON maps conform to MCP UI DSL structure.
 ///
@@ -35,6 +36,7 @@ class DefinitionValidator {
     // by [_checkDslVersion].
     _optionalString(json, 'title', errors);
     _checkDslVersion(json, errors);
+    _checkPermissions(json, errors);
 
     if (!json.containsKey('routes') || json['routes'] is! Map) {
       errors.add(ValidationError.requiredField('routes'));
@@ -76,6 +78,7 @@ class DefinitionValidator {
   /// Validate a page definition JSON
   ValidationResult validatePage(Map<String, dynamic> json) {
     final errors = <ValidationError>[];
+    _checkPermissions(json, errors);
 
     // Content is required
     if (!json.containsKey('content') || json['content'] is! Map) {
@@ -296,6 +299,23 @@ class DefinitionValidator {
   /// The root `version` is the DSL version the document declares (spec
   /// §1.7.1). It is optional, and a value that is not a DSL version this
   /// package implements is reported as a warning, never as an error.
+  /// A `permissions` entry the runtime does not read is reported, never
+  /// rejected (spec §1.7.5): the document opens and the entry declares
+  /// nothing.
+  void _checkPermissions(
+    Map<String, dynamic> json,
+    List<ValidationError> errors,
+  ) {
+    for (final problem in PermissionsConfig.problems(json['permissions'])) {
+      errors.add(ValidationError(
+        message: problem.message,
+        code: 'UNREAD_PERMISSION_DECLARATION',
+        path: problem.path,
+        severity: ValidationSeverity.warning,
+      ));
+    }
+  }
+
   void _checkDslVersion(
     Map<String, dynamic> json,
     List<ValidationError> errors,

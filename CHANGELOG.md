@@ -1,3 +1,130 @@
+## [0.8.0] - 2026-12-23
+
+MCP UI DSL 1.5. 1.5 defines the contract between a runtime and the host that
+embeds it. The document format gains `requestTiming`, the category
+`system.microphone` and channel fields. The README lists what changed from
+1.4.
+
+### Added
+- The schema admits `start` and `end` in an `EdgeInsets` map and on
+  `positioned` and `animatedPositioned` (spec 12 §12.8.2): sides that follow
+  the text direction, next to the fixed `left` and `right`.
+- The widget schema admits a `Dimension` for `tree.indentation`, which is
+  what the runtime reads.
+- The widget schema admits `segmentedControl.labelStyle` (02 §2.6.19).
+- `id`, `cancellable` and `onCancel` on `batch`, `parallel`, `sequence`,
+  `resource` and every `client.*` action (spec 04 §4.15).
+  `ClientActionDefinition` and `ResourceActionDefinition` hold them. The definitions of
+  the three groups extend `GroupActionDefinition`, which holds them.
+- `DslRule.tapPropagates`, `platformIsNamed`, `touchTarget` — what 14 and 13
+  §13.6 of the specification do from 1.5 on.
+- The widget `offlineWrapper`; `on`, `delegate`, `offlineBehavior`,
+  `offlineTooltip` and `offlineFallback` on every widget; `sync` on an
+  application; `on`, `onOrientationChange` and `lockOrientation` on a page;
+  `bubble` on the `event` action, whose `event` may be written `name`.
+- `DslRule.codeFolding` and `DslRule.fileInputCancelKeeps`.
+- `resources` on `PageDefinition` and `ApplicationDefinition`: the MCP
+  resources a document declares (spec 03 §3.5.6), by name, as written. The
+  page and application schemas admit the block (`ResourceMap`,
+  `ResourceDeclaration`).
+- `channels` on `ApplicationDefinition`, and in the application schema: an
+  application declares channels (spec 08 §8.6), and a definition that did
+  failed schema validation and lost the block through the model.
+- `DslRule.resourcePayloadOnly` — a resource action writes the payload at
+  `binding` and no other name (04 §4.5).
+- `DslRule.pageState` — a page of an application has its own state
+  (01 §1.6.1).
+- The JSON Schemas as published: `mcpUiDslAppSchemaJson`,
+  `mcpUiDslPageSchemaJson`, `mcpUiDslThemeSchemaJson` and
+  `mcpUiDslWidgetsSchemaJson`.
+- `WidgetSpecRegistry` answers with every property the specification declares
+  and with the ones it requires.
+- `DslRule` — what the declared version decides, one value for each row of
+  spec 01 §1.7.5.1; `rule.holds(dslVersion)`.
+- `ChannelSpecRegistry` and `ChannelSpec` — the channel types with their
+  parameters and permission categories, beside `ActionSpecRegistry`, whose
+  entries name their `category`.
+- `ChannelDefinition` follows spec 08 §8.6.1: `binding`, `tool`, `lifecycle`,
+  `backpressure`, a poll's `action`, and the parameters a document writes at
+  the top level.
+- `system.microphone` in `PermissionCategories` and in the declaration.
+- `PermissionChecker.checkHttpAnswer` — the address and the size of an answer.
+- `requestTiming` on a declared permission category (spec 08 §8.4.2):
+  `PermissionsConfig.requestTimings`, `timingOf(category)` and `upfront`.
+  `inEffect` carries each category's timing from the declaration the
+  category came from.
+- `MCPUIDSLVersion.isAtLeast(declared, version)` — for behaviour that
+  differs from one DSL version on, so a document of an earlier version keeps
+  what it was written for (spec 01 §1.7.5).
+- `PermissionsConfig.problems(declaration)` — what a `permissions`
+  declaration carries that is not read, as `PermissionDeclarationProblem`
+  (`path`, `message`). The parser and this listing read one table of
+  spellings.
+  `DefinitionValidator` reports each as a warning
+  (`UNREAD_PERMISSION_DECLARATION`) and still accepts the document.
+- A `system.info` declaration may be an object: `{"items": [...],
+  "requestTiming": "upfront"}`.
+- `MCPUIDSLVersion.current` is `1.5`, and `1.5` is a version a document may
+  declare.
+- The standard permission policy as pure rules, with no widget, storage or
+  I/O, for a host to apply behind its own windows (spec 08 §8.4; 18 §18.13):
+  - `PermissionsConfig`, `FilePermissionConfig`, `HttpPermissionConfig`,
+    `ShellPermissionConfig` — the parsed `permissions` declaration, and
+    `PermissionsConfig.inEffect` for a page's declaration laid over the
+    application's.
+  - `PermissionRules` — `canonicalName`, `requiredLevel`, `trustAllows`,
+    `check`, `checkChannel`, `checkChain`, `asksConsent`, `scopeKey`,
+    `status`.
+  - `PermissionChecker` and `PermissionResult` — the declaration check.
+  - `DecisionRecords` and `StoredDecision` — the stored-decision record and
+    its key.
+  - `TrustLevel`, `TrustLevelManager`, `PermissionCategories`,
+    `PermissionStatus`.
+  The rules are held to the specification's `conformance/permissions.yaml`
+  by a vector test. Where the check differs from the one
+  `flutter_mcp_ui_runtime` 0.10 carried:
+  - `client.exec` is weighed as it is run: every argument — in the command
+    line or in the action's `args` list — and the working directory under
+    `cwd` and `workingDir`. An `args` list and `cwd` passed unweighed.
+  - A path is inside a declared directory by whole path segments: `./data`
+    does not admit `./database`.
+  - `client.saveFile` names no path: it is held to `file.write` being
+    declared and to `maxSize`. It was refused for want of a path.
+  - `PermissionRules.asksConsent` answers `true` for `file.write` unless
+    the declaration writes `requireConfirmation: false`, as the checker
+    weighs a write.
+
+- `excludePaths` on `file.read` and `file.write`, and globs in `paths` and
+  `excludePaths` (`*`, `?`, `**`, `{a,b}`; spec 07 §7.3.1, 08 §8.4.2):
+  `FilePermissionConfig.excludePaths`, `DeclaredPath` and `PathPattern`.
+- `PermissionRules.decidedForAll` — the answer every declared host shares.
+
+### Fixed
+- `ActionSpecRegistry` types the `content` of `client.clipboard` as any value,
+  as it does for the file writes. It was text alone, so an object was
+  refused in a document that declares 1.5.
+- An object or an array is measured against `maxSize` as the JSON text it is
+  written as (`PermissionChecker.textOfContent`). An array was measured by
+  the number of its items.
+- `excludePaths` was not read, so what a declaration left out was admitted,
+  and a glob in `paths` admitted nothing.
+- `PermissionRules.status` took an answer about one target for the
+  permission's.
+- `PermissionRules.scopeKey` names the path of `client.listFiles`, and
+  `DecisionRecords.entryKey` keeps a host under one key in any spelling of
+  case.
+- The action registry names the fields of spec §4.12 for the client actions
+  (`content`, `fileName`, `filters`, `action`, `cwd`, `properties` and the
+  rest), and reads them under `params` as well.
+
+### Changed
+- Shell metacharacters are refused in a command where the declaration writes
+  `args.allowPatterns` (spec 07 §7.3.2), and admitted where it does not.
+- For a document that declares 1.5, plain HTTP to another device and an empty
+  `domains` or `extensions` are refused; an earlier one keeps its reading.
+- A document that declares a minor later than `1.5` resolves to `1.5`.
+- Depends on `path`. Dependency floor: `json_schema ^5.2.3`.
+
 ## [0.7.7] - 2026-12-22
 
 ### Added

@@ -73,8 +73,8 @@ void main() {
 
   // MCPUIDSLVersion constants
   group('MCPUIDSLVersion constants', () {
-    test('Normal: current version is 1.4', () {
-      expect(MCPUIDSLVersion.current, equals('1.4'));
+    test('Normal: current version is 1.5', () {
+      expect(MCPUIDSLVersion.current, equals('1.5'));
     });
 
     test('Normal: minimum version is 1.0 (spec §1.7.1 default)', () {
@@ -83,18 +83,26 @@ void main() {
 
     test('Normal: every declarable DSL version is supported', () {
       expect(MCPUIDSLVersion.supported,
-          equals(['1.0', '1.1', '1.2', '1.3', '1.4']));
+          equals(['1.0', '1.1', '1.2', '1.3', '1.4', '1.5']));
     });
 
     test('Normal: isCompatible works for 2-part and 3-part forms', () {
-      for (final v in ['1.0', '1.1.0', '1.2', '1.3', '1.3.5', '1.4.0']) {
+      for (final v in [
+        '1.0',
+        '1.1.0',
+        '1.2',
+        '1.3',
+        '1.3.5',
+        '1.4.0',
+        '1.5'
+      ]) {
         expect(MCPUIDSLVersion.isCompatible(v), isTrue, reason: v);
       }
     });
 
     test('Boundary: isCompatible rejects other majors and later minors', () {
       expect(MCPUIDSLVersion.isCompatible('0.3.0'), isFalse);
-      expect(MCPUIDSLVersion.isCompatible('1.5'), isFalse);
+      expect(MCPUIDSLVersion.isCompatible('1.6'), isFalse);
       expect(MCPUIDSLVersion.isCompatible('2.0.0'), isFalse);
     });
 
@@ -106,6 +114,7 @@ void main() {
       expect(MCPUIDSLVersion.resolve('1.3'), equals('1.3'));
       expect(MCPUIDSLVersion.resolve('1.4'), equals('1.4'));
       expect(MCPUIDSLVersion.resolve(' 1.4 '), equals('1.4'));
+      expect(MCPUIDSLVersion.resolve('1.5'), equals('1.5'));
     });
 
     test('Normal: omitted or unrecognised stamps resolve to 1.0', () {
@@ -120,8 +129,8 @@ void main() {
     });
 
     test('Boundary: a later minor resolves to current (§1.7.2)', () {
-      expect(MCPUIDSLVersion.resolve('1.5'), equals('1.4'));
-      expect(MCPUIDSLVersion.resolve('1.12.0'), equals('1.4'));
+      expect(MCPUIDSLVersion.resolve('1.6'), equals('1.5'));
+      expect(MCPUIDSLVersion.resolve('1.12.0'), equals('1.5'));
     });
 
     test('Normal: changelog names every supported version', () {

@@ -14,6 +14,12 @@ export 'src/models/action_definition.dart';
 export 'src/models/theme_definition.dart';
 export 'src/models/theme.dart'; // 14 sub models + DTCG codec + seed palette
 export 'src/models/permission_definition.dart';
+export 'src/permissions/permissions_config.dart';
+export 'src/permissions/permission_checker.dart';
+export 'src/permissions/declared_path.dart';
+export 'src/permissions/permission_rules.dart';
+export 'src/permissions/decision_records.dart';
+export 'src/permissions/trust_level.dart';
 export 'src/models/entry_definition.dart';
 export 'src/models/channel_definition.dart';
 export 'src/models/template_definition.dart';
@@ -61,6 +67,9 @@ export 'src/exceptions/ui_exception.dart';
 // Specifications
 export 'src/spec/widget_spec_registry.dart';
 export 'src/spec/action_spec_registry.dart';
+export 'src/spec/channel_spec_registry.dart';
+export 'src/spec/dsl_rules.dart';
+export 'src/spec/parameter_spec.dart';
 
 // Generated widget-registry JSON Schema + validator (spec §17.3).
 export 'src/schema/widget_validator.dart'
@@ -70,6 +79,11 @@ export 'src/schema/widget_validator.dart'
         isMcpUiDslWidgetType,
         mcpUiDslWidgetTypes,
         validateMcpUiDslWidget;
+// The JSON Schemas of the documents this version reads, as published.
+export 'src/schema/app_schema.g.dart' show mcpUiDslAppSchemaJson;
+export 'src/schema/page_schema.g.dart' show mcpUiDslPageSchemaJson;
+export 'src/schema/theme_schema.g.dart' show mcpUiDslThemeSchemaJson;
+export 'src/schema/widgets_schema.g.dart' show mcpUiDslWidgetsSchemaJson;
 // Placement check (registry `placement`): where parent-dependent widgets may
 // sit. The table is exported for editors that restrict drops by the same rule.
 export 'src/schema/placement_validator.dart' show validateMcpUiDslPlacement;

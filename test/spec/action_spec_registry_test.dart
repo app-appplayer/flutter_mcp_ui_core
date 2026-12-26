@@ -64,7 +64,7 @@ void main() {
         expect(toolSpec, isNotNull);
         expect(toolSpec!.type, equals('tool'));
         expect(toolSpec.requiredParameters, contains('type'));
-        expect(toolSpec.requiredParameters, contains('name'));
+        expect(toolSpec.requiredParameters, contains('tool'));
 
         final stateSpec = ActionSpecRegistry.getActionSpec('state');
         expect(stateSpec, isNotNull);
@@ -125,7 +125,7 @@ void main() {
           throwsA(isA<Exception>().having(
             (e) => e.toString(),
             'message',
-            contains('Required parameter "name" missing'),
+            contains('Required parameter "tool" missing'),
           )),
         );
 
@@ -135,7 +135,7 @@ void main() {
           'params': {'data': 'test'},
         });
         expect(validTool['type'], equals('tool'));
-        expect(validTool['name'], equals('saveTool'));
+        expect(validTool['tool'], equals('saveTool'));
         expect(validTool['params'], equals({'data': 'test'}));
       });
 
@@ -196,7 +196,7 @@ void main() {
           'type': 'batch',
           'actions': [],
         });
-        expect(batchAction['parallel'], equals(false)); // default value
+        expect(batchAction['stopOnError'], equals(false)); // default value
       });
 
       test('ignores unknown parameters', () {
@@ -219,7 +219,8 @@ void main() {
           },
         );
         expect(action['type'], equals('tool'));
-        expect(action['name'], equals('saveData'));
+        expect(action['tool'], equals('saveData'),
+            reason: '`name` is read as another name of `tool`');
       });
 
       test('creates valid state action', () {
@@ -249,7 +250,7 @@ void main() {
         final toolSpec = ActionSpecRegistry.getActionSpec('tool')!;
         expect(toolSpec.parameters['type']!.required, isTrue);
         expect(toolSpec.parameters['type']!.defaultValue, equals('tool'));
-        expect(toolSpec.parameters['name']!.required, isTrue);
+        expect(toolSpec.parameters['tool']!.required, isTrue);
         expect(toolSpec.parameters['params']!.required, isFalse);
       });
 
@@ -314,6 +315,57 @@ void main() {
           'responseType': 'base64',
         });
         expect(validated['responseType'], equals('base64'));
+      });
+
+      test('client actions name the fields of §4.12', () {
+        const fields = {
+          'client.selectFile': ['title', 'filters', 'defaultPath', 'multiple'],
+          'client.writeFile': ['path', 'content', 'encoding'],
+          'client.saveFile': ['content', 'fileName', 'filters', 'title'],
+          'client.listFiles': ['path', 'pattern', 'recursive'],
+          'client.httpRequest': ['url', 'method', 'headers', 'body', 'timeout'],
+          'client.getSystemInfo': ['properties'],
+          'client.clipboard': ['action', 'content', 'format'],
+          'client.exec': ['command', 'args', 'cwd', 'timeout'],
+          'client.notification': ['title', 'body', 'message', 'icon'],
+        };
+        fields.forEach((type, names) {
+          final known = ActionSpecRegistry.getActionSpec(type)!.parameters.keys;
+          expect(known, containsAll(names), reason: type);
+        });
+      });
+
+      test('a client notification needs no title and takes message', () {
+        final validated = ActionSpecRegistry.validateAction({
+          'type': 'client.notification',
+          'message': 'Done',
+        });
+        expect(validated['message'], 'Done');
+      });
+
+      test('an enumerated parameter may be bound', () {
+        for (final bound in <Object>[
+          '{{op}}',
+          {'binding': 'op'},
+        ]) {
+          expect(
+              ActionSpecRegistry.validateAction(
+                  {'type': 'client.clipboard', 'action': bound})['action'],
+              bound);
+        }
+        expect(
+            () => ActionSpecRegistry.validateAction(
+                {'type': 'client.clipboard', 'action': 'paste'}),
+            throwsException);
+      });
+
+      test('the fields of a client action may stand in params', () {
+        final validated = ActionSpecRegistry.validateAction({
+          'type': 'client.clipboard',
+          'params': {'action': 'write', 'content': 'x'},
+        });
+        expect(validated['action'], 'write');
+        expect(validated['content'], 'x');
       });
     });
   });

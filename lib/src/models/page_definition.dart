@@ -45,6 +45,10 @@ class PageDefinition {
   /// v1.1: Bidirectional communication channel definitions
   final Map<String, ChannelDefinition>? channels;
 
+  /// The MCP resources the page declares (03 §3.5.6), by name, as written:
+  /// `uri`, `subscribe`, `onUpdate`, `onError`.
+  final Map<String, dynamic>? resources;
+
   /// Initial page state
   final Map<String, dynamic>? initialState;
 
@@ -92,6 +96,7 @@ class PageDefinition {
     this.themeOverride,
     this.permissions,
     this.channels,
+    this.resources,
     this.initialState,
     this.onInit,
     this.onDestroy,
@@ -182,6 +187,9 @@ class PageDefinition {
       themeOverride: themeOverride,
       permissions: permissions,
       channels: channels,
+      resources: json['resources'] is Map
+          ? Map<String, dynamic>.from(json['resources'] as Map)
+          : null,
       initialState: initialState,
       onInit: onInit,
       onDestroy: onDestroy,
@@ -222,6 +230,10 @@ class PageDefinition {
     if (channels != null) {
       result['channels'] = channels!
           .map((key, value) => MapEntry(key, value.toJson()));
+    }
+
+    if (resources != null) {
+      result['resources'] = resources;
     }
 
     result['content'] = content.toJson();
@@ -384,6 +396,7 @@ class PageDefinition {
     ThemeDefinition? themeOverride,
     PermissionDefinition? permissions,
     Map<String, ChannelDefinition>? channels,
+    Map<String, dynamic>? resources,
     Map<String, dynamic>? initialState,
     List<ActionDefinition>? onInit,
     List<ActionDefinition>? onDestroy,
@@ -406,6 +419,7 @@ class PageDefinition {
       themeOverride: themeOverride ?? this.themeOverride,
       permissions: permissions ?? this.permissions,
       channels: channels ?? this.channels,
+      resources: resources ?? this.resources,
       initialState: initialState ?? this.initialState,
       onInit: onInit ?? this.onInit,
       onDestroy: onDestroy ?? this.onDestroy,
@@ -442,6 +456,7 @@ class PageDefinition {
           _listsEqual(onPause, other.onPause) &&
           _listsEqual(onResume, other.onResume) &&
           _channelsEqual(channels, other.channels) &&
+          _mapsEqual(resources, other.resources) &&
           _mapsEqual(errorBoundary, other.errorBoundary) &&
           _mapsEqual(offlineFallback, other.offlineFallback) &&
           _mapsEqual(errorRecovery, other.errorRecovery) &&
@@ -457,6 +472,7 @@ class PageDefinition {
       themeOverride.hashCode ^
       permissions.hashCode ^
       channels.hashCode ^
+      resources.hashCode ^
       initialState.hashCode ^
       onInit.hashCode ^
       onDestroy.hashCode ^

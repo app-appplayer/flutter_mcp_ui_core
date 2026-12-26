@@ -36,7 +36,7 @@ void main() {
         expect(textSpec.category, equals('display'));
         expect(textSpec.canHaveChildren, isFalse);
         expect(textSpec.canHaveChild, isFalse);
-        expect(textSpec.requiredParameters, contains('content'));
+        expect(textSpec.requiredParameters, contains('text'));
         expect(textSpec.parameters.containsKey('content'), isTrue);
         expect(textSpec.parameters.containsKey('style'), isTrue);
 
@@ -61,18 +61,18 @@ void main() {
           throwsA(isA<Exception>().having(
             (e) => e.toString(),
             'message',
-            contains('Required parameter "content" missing'),
+            contains('Required parameter "text" missing'),
           )),
         );
 
         expect(
           () => WidgetSpecRegistry.validateParameters('button', {
-            'label': 'Click me',
+            'onTap': {},
           }),
           throwsA(isA<Exception>().having(
             (e) => e.toString(),
             'message',
-            contains('Required parameter "onTap" missing'),
+            contains('Required parameter "label" missing'),
           )),
         );
       });

@@ -34,9 +34,14 @@ class WidgetValidationError {
 }
 
 class WidgetValidationResult {
-  WidgetValidationResult(this.errors);
+  WidgetValidationResult(this.errors, {this.warnings = const []});
 
   final List<WidgetValidationError> errors;
+
+  /// What the widget says that a runtime draws in another way than written:
+  /// a value the spec gives a fallback for. A document with warnings alone
+  /// is valid.
+  final List<WidgetValidationError> warnings;
 
   bool get isValid => errors.isEmpty;
 
@@ -67,16 +72,103 @@ WidgetValidationResult validateMcpUiDslWidget(Object? widget) {
       ),
     ]);
   }
+  final warnings = <WidgetValidationError>[];
   final schema = _schema();
-  final result = schema.validate(widget);
-  if (result.isValid) return WidgetValidationResult(const []);
-  return WidgetValidationResult([
+  final result = schema.validate(_withFallbacks(widget, '#', warnings));
+  if (result.isValid) {
+    return WidgetValidationResult(const [], warnings: warnings);
+  }
+  return WidgetValidationResult(warnings: warnings, [
     for (final e in result.errors)
       WidgetValidationError(
         path: _pointer(e.instancePath),
         message: e.message,
       ),
   ]);
+}
+
+/// The properties whose unknown values have a fallback instead of being an
+/// error: an unknown `language` or `theme` of a code editor is `plaintext`
+/// or `vsLight`, with a warning (10 §10.14).
+const Map<String, String> _editorFallbacks = {
+  'language': 'plaintext',
+  'theme': 'vsLight',
+};
+
+/// [node] with every such value replaced by its fallback, and one of
+/// [warnings] for each. A node with none is returned as it is.
+Object? _withFallbacks(
+    Object? node, String path, List<WidgetValidationError> warnings) {
+  if (node is List) {
+    List<Object?>? copy;
+    for (var i = 0; i < node.length; i++) {
+      final value = _withFallbacks(node[i], '$path/$i', warnings);
+      if (!identical(value, node[i])) (copy ??= List.of(node))[i] = value;
+    }
+    return copy ?? node;
+  }
+  if (node is! Map<String, dynamic>) return node;
+
+  final isEditor = node['type'] == 'codeEditor' || node['type'] == 'code';
+  Map<String, dynamic>? copy;
+  for (final entry in node.entries) {
+    final at = '$path/${entry.key}';
+    final fallback = isEditor ? _editorFallbacks[entry.key] : null;
+    final value = fallback == null
+        ? _withFallbacks(entry.value, at, warnings)
+        : _knownOr(fallback, entry.key, entry.value, at, warnings);
+    if (!identical(value, entry.value)) {
+      (copy ??= Map.of(node))[entry.key] = value;
+    }
+  }
+  return copy ?? node;
+}
+
+Object? _knownOr(String fallback, String property, Object? value, String path,
+    List<WidgetValidationError> warnings) {
+  // One value per form factor (§14.2).
+  if (value is Map<String, dynamic>) {
+    return {
+      for (final entry in value.entries)
+        entry.key: _knownOr(fallback, property, entry.value,
+            '$path/${entry.key}', warnings),
+    };
+  }
+  if (value is! String ||
+      value.contains('{{') ||
+      _editorValues(property).contains(value)) {
+    return value;
+  }
+  warnings.add(WidgetValidationError(
+    path: path,
+    message: '"$value" is not a known $property; $fallback is used',
+  ));
+  return fallback;
+}
+
+final Map<String, Set<String>> _editorEnums = {};
+
+/// The values the schema lists for [property] of `codeEditor`.
+Set<String> _editorValues(String property) =>
+    _editorEnums[property] ??= _enumsIn((((jsonDecode(mcpUiDslWidgetsSchemaJson)
+            as Map)[r'$defs'] as Map)['codeEditor'] as Map)['properties']
+        [property]);
+
+Set<String> _enumsIn(Object? schema) {
+  final out = <String>{};
+  void walk(Object? node) {
+    if (node is Map) {
+      if (node['type'] == 'string' && node['enum'] is List) {
+        out.addAll((node['enum'] as List).whereType<String>());
+      }
+      node.values.forEach(walk);
+    } else if (node is List) {
+      node.forEach(walk);
+    }
+  }
+
+  walk(schema);
+  return out;
 }
 
 // `instancePath` is nullable in json_schema before 5.2.1 and non-null after;
